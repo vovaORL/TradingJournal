@@ -56,17 +56,16 @@ class TradingApp(ctk.CTk):
 
     def setup_layout(self):
         self.settings_frame = HeaderFrame(self)
-        self.settings_frame.pack(fill = "x", padx = 5, pady = 10)
+        self.settings_frame.pack(side = "top", fill = "x", padx = 5, pady = (10, 5))
 
         self.main_frame = ActionsFrame(self)
-        self.main_frame.pack(fill = "x", padx = 5, pady = 10)
-
-        self.trades_frame = TradeFrame(self)
-        self.trades_frame.pack(fill = "both", expand = True, padx = 5, pady = 10)
+        self.main_frame.pack(side = "top", fill = "x", padx = 5, pady = 5)
 
         self.footer_frame = FooterFrame(self)
-        self.footer_frame.pack(fill = "x", padx = 5, pady = 10)
+        self.footer_frame.pack(side = "bottom", fill = "x", padx = 5, pady = (5, 10))
         
+        self.trades_frame = TradeFrame(self)
+        self.trades_frame.pack(side = "top", fill = "both", expand = True, padx = 5, pady = 5)
 
     
     def open_add_trade_window(self):
@@ -154,6 +153,14 @@ class TradingApp(ctk.CTk):
             messagebox.showerror(self.get_text("messagebox", "messagebox_error_title"), self.get_text("messagebox", "messagebox_error"))
             return
 
+
+        if val_is_closed == 1 and val_profit:
+            try:
+                profit_amount = float(val_profit)
+                current_balance = self.db.get_balance()
+                self.db.update_balance(current_balance + profit_amount)
+            except ValueError:
+                pass
 
         new_id = self.db.add_trade(val_date, val_assets, val_direction, val_session, val_lot_size, val_entry_price, val_exit_price, val_sl, val_rr, val_is_closed, val_outcome, val_profit, val_broker, val_image_paths)
         self.trades_frame.add_row(new_id, val_date, val_assets, val_direction, val_lot_size, val_entry_price, val_exit_price, val_sl, val_rr, val_is_closed, val_outcome, val_profit, val_broker)

@@ -146,40 +146,40 @@ class SegmentationTab(ctk.CTkFrame):
 
 
 
-            sorted_segments = sorted(segments_date.items(), key = lambda x: x[1]["profit"], reverse = True)
+        sorted_segments = sorted(segments_date.items(), key = lambda x: x[1]["profit"], reverse = True)
 
 
 
-            for name, date in sorted_segments:
-                total_trades = date["wins"] + date["losses"]
-                if total_trades == 0: continue
+        for name, date in sorted_segments:
+            total_trades = date["wins"] + date["losses"]
+            if total_trades == 0: continue
 
 
-                winrate = (date["wins"] / total_trades) * 100
-                net_profit = date["profit"]
-                color = "#2FA572" if net_profit >= 0 else "#E84A5F"
+            winrate = (date["wins"] / total_trades) * 100
+            net_profit = date["profit"]
+            color = "#2FA572" if net_profit >= 0 else "#E84A5F"
 
 
-                card = ctk.CTkFrame(self.scroll_frame, fg_color = "#343638", corner_radius = 8)
-                card.pack(fill = 'x', pady = 5)
-                card.grid_columnconfigure(0, weight = 3)
-                card.grid_columnconfigure((1, 2, 3), weight = 1)
+            card = ctk.CTkFrame(self.scroll_frame, fg_color = "#343638", corner_radius = 8)
+            card.pack(fill = 'x', pady = 5)
+            card.grid_columnconfigure(0, weight = 3)
+            card.grid_columnconfigure((1, 2, 3), weight = 1)
 
 
-                lbl_name = ctk.CTkLabel(card, text = name, font = ("Arial", 16, "bold"))
-                lbl_name.grid(row = 0, column = 0, padx = 15, pady = 15, sticky = "w")
+            lbl_name = ctk.CTkLabel(card, text = name, font = ("Arial", 16, "bold"))
+            lbl_name.grid(row = 0, column = 0, padx = 15, pady = 15, sticky = "w")
 
 
-                lbl_profit = ctk.CTkLabel(card, text = f"{net_profit:+.2f}$", font = ("Arial", 16, "bold"), text_color = color)
-                lbl_profit.grid(row = 0, column = 1, padx = 15, pady = 15, sticky = "e")
+            lbl_profit = ctk.CTkLabel(card, text = f"{net_profit:+.2f}$", font = ("Arial", 16, "bold"), text_color = color)
+            lbl_profit.grid(row = 0, column = 1, padx = 15, pady = 15, sticky = "e")
 
 
-                lbl_wr = ctk.CTkLabel(card, text = f"{self.app.get_text('statistic', 'seg_wr')} {winrate:.1f}%", font = ("Arial", 14))
-                lbl_wr.grid(row = 0, column = 2, padx = 15, pady = 15, sticky = "e")
+            lbl_wr = ctk.CTkLabel(card, text = f"{self.app.get_text('statistic', 'seg_wr')} {winrate:.1f}%", font = ("Arial", 14))
+            lbl_wr.grid(row = 0, column = 2, padx = 15, pady = 15, sticky = "e")
 
 
-                lbl_trades = ctk.CTkLabel(card, text = f"{self.app.get_text('statistic', 'seg_trades')} {date['wins']} / {date['losses']}", font = ("Arial", 14))
-                lbl_trades.grid(row = 0, column = 3, padx = 15, pady = 15, sticky = "e")
+            lbl_trades = ctk.CTkLabel(card, text = f"{self.app.get_text('statistic', 'seg_trades')} {date['wins']} / {date['losses']}", font = ("Arial", 14))
+            lbl_trades.grid(row = 0, column = 3, padx = 15, pady = 15, sticky = "e")
 
 
 

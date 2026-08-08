@@ -2,12 +2,11 @@ import customtkinter as ctk
 from datetime import datetime, timedelta
 
 
-class TradeFrame(ctk.CTkScrollableFrame):
+class TradeFrame(ctk.CTkFrame):
     def __init__(self, app):
-        super().__init__(app)
+        super().__init__(app, fg_color = "transparent")
         self.app = app
         
-        self.pack(fill = "both", expand = True, pady = 5, padx = 5)
         self.grid_columnconfigure(0, weight = 1)
 
         self.selected_trade_id = None
@@ -20,7 +19,7 @@ class TradeFrame(ctk.CTkScrollableFrame):
 
 
         self.header_frame = ctk.CTkFrame(master = self, fg_color = "transparent")
-        self.header_frame.grid(row = 0, column = 0, sticky = "ew", padx = 2, pady = 5)
+        self.header_frame.pack(fill = "x", padx = (2, 20), pady = 5)
 
         for i in range(11):
             self.header_frame.grid_columnconfigure(i, weight = 1, uniform = "col")
@@ -103,8 +102,13 @@ class TradeFrame(ctk.CTkScrollableFrame):
 
 
 
+        self.scroll_frame = ctk.CTkScrollableFrame(master = self, fg_color = "transparent")
+        self.scroll_frame.pack(fill = "both", expand = True)
 
-        self.current_row = 1
+
+
+
+        self.current_row = 0
 
 
     def apply_filters(self, event = None):
@@ -113,8 +117,9 @@ class TradeFrame(ctk.CTkScrollableFrame):
 
     def add_row(self, trade_id, val_date, val_assets, val_direction, val_lot_size, val_entry_price, val_exit_price, val_sl, val_rr, val_is_closed, val_outcome, val_profit, val_broker):
 
-        row_frame = ctk.CTkFrame(master = self, fg_color = "transparent")
+        row_frame = ctk.CTkFrame(master = self.scroll_frame, fg_color = "transparent")
         row_frame.grid(row = self.current_row, column = 0, sticky = "ew", padx = 2, pady = 5)
+        self.scroll_frame.grid_columnconfigure(0, weight = 1)
         
 
         self.row_frames.append(row_frame)
@@ -125,6 +130,9 @@ class TradeFrame(ctk.CTkScrollableFrame):
         if "JPY" in val_assets.upper():
             str_entry = f"{float(val_entry_price):.3f}"
             str_exit = "-" if val_exit_price == 0.0 else f"{float(val_exit_price):.3f}"
+        elif "XAU" in val_assets.upper():
+            str_entry = f"{float(val_entry_price):.2f}"
+            str_exit = "-" if val_exit_price == 0.0 else f"{float(val_exit_price):.2f}"
         else:
             str_entry = f"{float(val_entry_price):.5f}"
             str_exit = "-" if val_exit_price == 0.0 else f"{float(val_exit_price):.5f}"
@@ -139,7 +147,13 @@ class TradeFrame(ctk.CTkScrollableFrame):
             if val_direction == "Short":
                 price_diff = -price_diff
 
-            pip_mult = 100 if "JPY" in val_assets.upper() else 10000 
+            if "JPY" in val_assets.upper():
+                pip_mult = 100
+            elif "XAU" in val_assets.upper():
+                pip_mult = 10
+            else:
+                pip_mult = 10000
+
             pips_calc = round(price_diff * pip_mult, 1)
             display_pips = f"+{pips_calc}" if pips_calc > 0 else str(pips_calc)
 
@@ -315,7 +329,7 @@ class TradeFrame(ctk.CTkScrollableFrame):
         for row in self.row_frames:
             row.destroy()
         self.row_frames.clear()
-        self.current_row = 1
+        self.current_row = 0
 
 
 

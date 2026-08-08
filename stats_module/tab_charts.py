@@ -59,9 +59,64 @@ class ChartsTab(ctk.CTkFrame):
         self.btn_drawdown = ctk.CTkButton(
                 self.menu_frame,
                 text = self.app.get_text("statistic", "drawdown_chart"),
-                fg_color = "gray",
+                command = self.draw_drawdown_chart
                 )
         self.btn_drawdown.pack(pady = 5, padx = 15, fill = "x")
+
+
+        self.btn_rr_scatter = ctk.CTkButton(
+                self.menu_frame,
+                text = self.app.get_text("statistic", "rr_chart"),
+                command = self.draw_rr_scatter
+                )
+        self.btn_rr_scatter.pack(pady = 5, padx = 15, fill = "x")
+
+        self.btn_long_short = ctk.CTkButton(
+                self.menu_frame,
+                text = self.app.get_text("statistic", "long_short_chart"),
+                command = self.draw_long_short
+                )
+        self.btn_long_short.pack(pady = 5, padx = 15, fill = "x")
+
+        self.btn_assets_profit = ctk.CTkButton(
+                self.menu_frame,
+                text = self.app.get_text("statistic", "assets_chart"),
+                command = self.draw_assets_profit
+                )
+        self.btn_assets_profit.pack(pady = 5, padx = 15, fill = "x")
+
+
+        self.btn_day_of_week = ctk.CTkButton(
+                self.menu_frame,
+                text = self.app.get_text("statistic", "profit_on_days"),
+                command = self.draw_day_of_week
+                )
+        self.btn_day_of_week.pack(pady = 5, padx = 15, fill = "x")
+
+        self.btn_session = ctk.CTkButton(
+                self.menu_frame,
+                text = self.app.get_text("statistic", "profit_on_sessions"),
+                command = self.draw_session_profit
+                )
+        self.btn_session.pack(pady = 5, padx = 15, fill = "x")
+
+        self.btn_lot_scatter = ctk.CTkButton(
+                self.menu_frame,
+                text = self.app.get_text("statistic", "lot_scatter"), 
+                command = self.draw_lot_scatter
+                )
+        self.btn_lot_scatter.pack(pady = 5, padx = 15, fill = "x")
+
+
+
+        self.btn_calendar = ctk.CTkButton(
+                self.menu_frame,
+                text = self.app.get_text("statistic", "calendar"),
+                command = self.draw_calendar_heatmap
+                )
+        self.btn_calendar.pack(pady = 5, padx = 15, fill = "x")
+
+
 
 
         self.chart_frame = ctk.CTkFrame(self, fg_color = "#343638", corner_radius=10)
@@ -153,6 +208,14 @@ class ChartsTab(ctk.CTkFrame):
         annot.set_visible(False)
 
 
+        ax.axhline(0, color = 'gray', linestyle = '--', linewidth = 1)
+
+        ax.set_title(f'{self.app.get_text("statistic", "profit_dynamics")}', pad = 15, fontsize = 14, fontweight = "bold")
+        ax.set_xlabel(f'{self.app.get_text("statistic", "number_of_trades")}', color = "white")
+        ax.set_ylabel(f'{self.app.get_text("statistic", "equity")}', color = "white")
+        ax.grid(True, color = 'gray', alpha = 0.3)
+
+
         
 
         def hover(event):
@@ -204,12 +267,6 @@ class ChartsTab(ctk.CTkFrame):
                         fig.canvas.draw_idle()
 
 
-            ax.axhline(0, color = 'gray', linestyle = '--', linewidth = 1)
-
-            ax.set_title(f'{self.app.get_text("statistic", "profit_dynamics")}', pad = 15, fontsize = 14, fontweight = "bold")
-            ax.set_xlabel(f'{self.app.get_text("statistic", "number_of_trades")}')
-            ax.set_ylabel(f'{self.app.get_text("statistic", "equity")}')
-            ax.grid(True, color = 'gray', alpha = 0.3)
 
 
 
@@ -291,13 +348,14 @@ class ChartsTab(ctk.CTkFrame):
 
 
 
-        ax.tick_params(color = 'white', which = 'both')
+        ax.tick_params(colors = 'white', which = 'both')
         ax.xaxis.label.set_color('white')
         ax.yaxis.label.set_color('white')
         ax.title.set_color('white')
 
 
         bars = ax.bar(x_labels, profits, color = colors, width = 0.4)
+        ax.margins(y = 0.2)
 
         
         if len(x_labels) == 1:
@@ -380,3 +438,888 @@ class ChartsTab(ctk.CTkFrame):
         self.current_toolbar._message_label.config(background = '#343638', foreground = 'white')
 
 
+
+
+
+
+
+    def draw_drawdown_chart(self):
+            self.clear_chart()
+
+            trades = self.app.db.get_all_trades()
+            valid_trades = []
+
+            for trade in trades:
+                if trade[10] == 1:
+                    try:
+                        trade_date = datetime.strptime(trade[1], "%d.%m.%Y")
+                    except ValueError:
+                        try:
+                            trade_date = datetime.strptime(trade[1], "%d.%m.%y")
+                        except ValueError:
+                            continue
+                    profit = float(trade[12])
+                    valid_trades.append((trade_date, profit))
+
+            valid_trades.sort(key=lambda x: x[0])
+
+            equity = 0.0
+            peak = 0.0
+            drawdowns = [0.0]
+
+            for _, profit in valid_trades:
+                equity += profit
+                if equity > peak:
+                    peak = equity
+                dd = equity - peak
+                drawdowns.append(dd)
+
+            x_values = range(len(drawdowns))
+
+            fig, ax = plt.subplots(figsize=(8, 5), dpi=100)
+            fig.patch.set_facecolor('#343638')
+            ax.set_facecolor('#2b2b2b')
+
+            for spine in ax.spines.values():
+                spine.set_color('gray')
+
+            ax.tick_params(colors='white', which='both')
+            ax.xaxis.label.set_color('white')
+            ax.yaxis.label.set_color('white')
+            ax.title.set_color('white')
+
+            line, = ax.plot(x_values, drawdowns, color='#E84A5F', linewidth=2, marker='o', markersize=4)
+            ax.fill_between(x_values, drawdowns, 0, color='#E84A5F', alpha=0.3)
+
+            annot = ax.annotate(
+                    "", xy=(0,0),
+                    xytext=(10,10),
+                    textcoords="offset points",
+                    bbox = dict(boxstyle="round,pad=0.5", fc="#2b2b2b", ec="#E84A5F", lw=1),
+                    color = "white",
+                    fontsize = 10,
+                    fontweight = "bold",
+                    )
+            annot.set_visible(False)
+
+            ax.axhline(0, color='gray', linestyle='--', linewidth=1)
+
+            ax.set_title(self.app.get_text("statistic", "drawdown_chart"), pad=15, fontsize=14, fontweight="bold")
+            ax.set_xlabel(self.app.get_text("statistic", "number_of_trades"), color="white")
+            ax.set_ylabel("Drawdown ($)", color="white")
+            ax.grid(True, color='gray', alpha=0.3)
+
+            def hover(event):
+                if event.inaxes == ax:
+                    cont, ind = line.contains(event)
+                    if cont:
+                        index = ind["ind"][0]
+                        x_data, y_data = line.get_data()
+                        px, py = x_data[index], y_data[index]
+
+                        annot.xy = (px, py)
+                        xlim = ax.get_xlim()
+                        ylim = ax.get_ylim()
+
+                        if px > (xlim[0] + xlim[1]) / 2:
+                            x_offset = -15
+                            ha = "right"
+                        else:
+                            x_offset = 15
+                            ha = "left"
+
+                        if py > (ylim[0] + ylim[1]) / 2:
+                            y_offset = -15
+                            va = "top"
+                        else:
+                            y_offset = 15
+                            va = "bottom"
+
+                        annot.set_position((x_offset, y_offset))
+                        annot.set_ha(ha)
+                        annot.set_va(va)
+
+                        txt_trade = self.app.get_text("statistic", "trade")
+                        annot.set_text(f"{txt_trade} {px}\nDD: {py:.2f}$")
+                        annot.set_visible(True)
+                        fig.canvas.draw_idle()
+                    else:
+                        if annot.get_visible():
+                            annot.set_visible(False)
+                            fig.canvas.draw_idle()
+
+            fig.canvas.mpl_connect("motion_notify_event", hover)
+            fig.tight_layout()
+
+            self.current_canvas = FigureCanvasTkAgg(fig, master=self.chart_frame)
+            self.current_canvas.draw()
+            widget = self.current_canvas.get_tk_widget()
+            widget.pack(fill="both", expand=True, padx=10, pady=(10, 0))
+
+            self.current_toolbar = CustomToolbar(self.current_canvas, self.chart_frame)
+            self.current_toolbar.update()
+            self.current_toolbar.pack(side="bottom", fill="x", padx=10, pady=5)
+            self.current_toolbar.config(background='#343638')
+
+            for widget in self.current_toolbar.winfo_children():
+                widget.config(background='#343638')
+            self.current_toolbar._message_label.config(background='#343638', foreground='white')
+
+
+
+
+
+
+
+
+
+
+    def draw_rr_scatter(self):
+        self.clear_chart()
+
+        trades = self.app.db.get_all_trades()
+        rr_values = []
+        profit_values = []
+        colors = []
+
+        for trade in trades:
+            if trade[10] == 1 and trade[9] not in (None, "") and trade[12] not in (None, ""):
+                try:
+                    rr = float(trade[9])
+                    profit = float(trade[12])
+                    rr_values.append(rr)
+                    profit_values.append(profit)
+                    colors.append('#2FA572' if profit >= 0 else '#E84A5F')
+                except ValueError:
+                    continue
+
+        if not rr_values:
+            return
+
+        fig, ax = plt.subplots(figsize=(8, 5), dpi=100)
+        fig.patch.set_facecolor('#343638')
+        ax.set_facecolor('#2b2b2b')
+
+        for spine in ax.spines.values():
+            spine.set_color('gray')
+
+        ax.tick_params(colors='white', which='both')
+        ax.xaxis.label.set_color('white')
+        ax.yaxis.label.set_color('white')
+        
+        scatter = ax.scatter(rr_values, profit_values, c=colors, s=60, alpha=0.8, edgecolor='black', linewidth=0.5)
+
+        ax.margins(x=0.1, y=0.1)
+
+        ax.axhline(0, color='gray', linestyle='--', linewidth=1)
+        ax.set_title(self.app.get_text("statistic", "rr_profit"), color='white', pad=15, fontsize=14, fontweight="bold")
+        ax.set_xlabel(self.app.get_text("statistic", "risk_reward"), color="white")
+        ax.set_ylabel(self.app.get_text("statistic", "profit"), color="white")
+        ax.grid(True, color='gray', alpha=0.2, linestyle='--')
+
+        annot = ax.annotate(
+                "", xy=(0,0), xytext=(10,10), textcoords="offset points",
+                bbox=dict(boxstyle="round,pad=0.5", fc="#2b2b2b", ec="gray", lw=1),
+                color="white", fontsize=10, fontweight="bold")
+        annot.set_visible(False)
+
+        def hover(event):
+            if event.inaxes == ax:
+                cont, ind = scatter.contains(event)
+                if cont:
+                    index = ind["ind"][0]
+                    px, py = rr_values[index], profit_values[index]
+                    annot.xy = (px, py)
+                    
+                    xlim = ax.get_xlim()
+                    ylim = ax.get_ylim()
+
+                    if px > (xlim[0] + xlim[1]) / 2:
+                        x_offset = -15
+                        ha = "right"
+                    else:
+                        x_offset = 15
+                        ha = "left"
+
+                    if py > (ylim[0] + ylim[1]) / 2:
+                        y_offset = -15
+                        va = "top"
+                    else:
+                        y_offset = 15
+                        va = "bottom"
+
+                    annot.set_position((x_offset, y_offset))
+                    annot.set_ha(ha)
+                    annot.set_va(va)
+                    
+                    annot.set_text(f"RR: {px}\nProfit: {py:+.2f}$")
+                    annot.get_bbox_patch().set_edgecolor(colors[index])
+                    annot.set_visible(True)
+                    fig.canvas.draw_idle()
+                else:
+                    if annot.get_visible():
+                        annot.set_visible(False)
+                        fig.canvas.draw_idle()
+
+        fig.canvas.mpl_connect("motion_notify_event", hover)
+        fig.tight_layout()
+
+        self.current_canvas = FigureCanvasTkAgg(fig, master=self.chart_frame)
+        self.current_canvas.draw()
+        self.current_canvas.get_tk_widget().pack(fill="both", expand=True, padx=10, pady=(10, 0))
+
+        self.current_toolbar = CustomToolbar(self.current_canvas, self.chart_frame)
+        self.current_toolbar.update()
+        self.current_toolbar.pack(side="bottom", fill="x", padx=10, pady=5)
+        self.current_toolbar.config(background='#343638')
+        for widget in self.current_toolbar.winfo_children():
+            widget.config(background='#343638')
+        self.current_toolbar._message_label.config(background='#343638', foreground='white')
+
+
+    def draw_long_short(self):
+        self.clear_chart()
+
+        trades = self.app.db.get_all_trades()
+        long_profit = 0.0
+        short_profit = 0.0
+
+        for trade in trades:
+            if trade[10] == 1 and trade[12] not in (None, ""):
+                try:
+                    p = float(trade[12])
+                    if trade[3] == "Long":
+                        long_profit += p
+                    elif trade[3] == "Short":
+                        short_profit += p
+                except ValueError:
+                    continue
+
+        labels = ['Лонги (Long)', 'Шорти (Short)']
+        values = [long_profit, short_profit]
+        colors = ['#1f538d', '#e67e22'] 
+
+        fig, ax = plt.subplots(figsize=(8, 5), dpi=100)
+        fig.patch.set_facecolor('#343638')
+        ax.set_facecolor('#2b2b2b')
+
+        for spine in ax.spines.values():
+            spine.set_color('gray')
+
+        ax.tick_params(colors='white', which='both')
+        
+        bars = ax.bar(labels, values, color=colors, width=0.5)
+        ax.margins(y=0.15) 
+        ax.axhline(0, color='gray', linestyle='--', linewidth=1)
+        
+        ax.set_title(self.app.get_text("statistic", "profitable"), color='white', pad=15, fontsize=14, fontweight="bold")
+        ax.set_ylabel(self.app.get_text("statistic", "profit_sum"), color="white")
+        ax.grid(True, axis='y', color='gray', alpha=0.2, linestyle='--')
+
+        annot = ax.annotate(
+                "", xy=(0,0), xytext=(0,10), textcoords="offset points",
+                bbox=dict(boxstyle="round,pad=0.5", fc="#2b2b2b", ec="gray", lw=1),
+                color="white", fontsize=10, fontweight="bold")
+        annot.set_visible(False)
+
+        def hover(event):
+            if event.inaxes == ax:
+                for i, bar in enumerate(bars):
+                    cont, _ = bar.contains(event)
+                    if cont:
+                        x = bar.get_x() + bar.get_width() / 2
+                        y = bar.get_height()
+                        y_pos = y if y > 0 else 0 
+                        annot.xy = (x, y_pos)
+                        
+                        xlim = ax.get_xlim()
+                        ylim = ax.get_ylim()
+
+                        if x > (xlim[0] + xlim[1]) / 2:
+                            x_offset = -15
+                            ha = "right"
+                        else:
+                            x_offset = 15
+                            ha = "left"
+
+                        if y_pos > (ylim[0] + ylim[1]) / 2:
+                            y_offset = -15
+                            va = "top"
+                        else:
+                            y_offset = 15
+                            va = "bottom"
+
+                        annot.set_position((x_offset, y_offset))
+                        annot.set_ha(ha)
+                        annot.set_va(va)
+
+                        annot.set_text(f"{labels[i]}\n{values[i]:+.2f}$")
+                        annot.get_bbox_patch().set_edgecolor(colors[i])
+                        annot.set_visible(True)
+                        fig.canvas.draw_idle()
+                        return
+                if annot.get_visible():
+                    annot.set_visible(False)
+                    fig.canvas.draw_idle()
+
+        fig.canvas.mpl_connect("motion_notify_event", hover)
+        fig.tight_layout()
+
+        self.current_canvas = FigureCanvasTkAgg(fig, master=self.chart_frame)
+        self.current_canvas.draw()
+        self.current_canvas.get_tk_widget().pack(fill="both", expand=True, padx=10, pady=(10, 0))
+
+        self.current_toolbar = CustomToolbar(self.current_canvas, self.chart_frame)
+        self.current_toolbar.update()
+        self.current_toolbar.pack(side="bottom", fill="x", padx=10, pady=5)
+        self.current_toolbar.config(background='#343638')
+        for widget in self.current_toolbar.winfo_children():
+            widget.config(background='#343638')
+        self.current_toolbar._message_label.config(background='#343638', foreground='white')
+
+
+    def draw_assets_profit(self):
+        self.clear_chart()
+
+        trades = self.app.db.get_all_trades()
+        asset_profits = {}
+
+        for trade in trades:
+            if trade[10] == 1 and trade[12] not in (None, ""):
+                try:
+                    asset = trade[2]
+                    profit = float(trade[12])
+                    asset_profits[asset] = asset_profits.get(asset, 0.0) + profit
+                except ValueError:
+                    continue
+
+        if not asset_profits:
+            return
+
+        sorted_assets = sorted(asset_profits.items(), key=lambda x: x[1])
+        names = [x[0] for x in sorted_assets]
+        profits = [x[1] for x in sorted_assets]
+        colors = ['#2FA572' if p >= 0 else '#E84A5F' for p in profits]
+
+        fig, ax = plt.subplots(figsize=(8, 5), dpi=100)
+        fig.patch.set_facecolor('#343638')
+        ax.set_facecolor('#2b2b2b')
+
+        for spine in ax.spines.values():
+            spine.set_color('gray')
+
+        ax.tick_params(colors='white', which='both')
+        
+        bars = ax.barh(names, profits, color=colors, height=0.6)
+        
+        ax.margins(x=0.15) 
+        
+        ax.axvline(0, color='gray', linestyle='--', linewidth=1)
+        
+        ax.set_title(self.app.get_text("statistic", "profit_sum_assets"), color='white', pad=15, fontsize=14, fontweight="bold")
+        ax.set_xlabel("Profit ($)", color="white")
+        ax.grid(True, axis='x', color='gray', alpha=0.2, linestyle='--')
+
+        annot = ax.annotate(
+                "", xy=(0,0), xytext=(10,0), textcoords="offset points",
+                bbox=dict(boxstyle="round,pad=0.5", fc="#2b2b2b", ec="gray", lw=1),
+                color="white", fontsize=10, fontweight="bold")
+        annot.set_visible(False)
+
+        def hover(event):
+            if event.inaxes == ax:
+                for i, bar in enumerate(bars):
+                    cont, _ = bar.contains(event)
+                    if cont:
+                        x = bar.get_width()
+                        y = bar.get_y() + bar.get_height() / 2
+                        annot.xy = (x, y)
+
+                        xlim = ax.get_xlim()
+                        ylim = ax.get_ylim()
+
+                        if x > (xlim[0] + xlim[1]) / 2:
+                            x_offset = -15
+                            ha = "right"
+                        else:
+                            x_offset = 15
+                            ha = "left"
+
+                        if y > (ylim[0] + ylim[1]) / 2:
+                            y_offset = -15
+                            va = "top"
+                        else:
+                            y_offset = 15
+                            va = "bottom"
+
+                        annot.set_position((x_offset, y_offset))
+                        annot.set_ha(ha)
+                        annot.set_va(va)
+                        
+                        annot.set_text(f"{names[i]}\n{profits[i]:+.2f}$")
+                        annot.get_bbox_patch().set_edgecolor(colors[i])
+                        annot.set_visible(True)
+                        fig.canvas.draw_idle()
+                        return
+                if annot.get_visible():
+                    annot.set_visible(False)
+                    fig.canvas.draw_idle()
+
+        fig.canvas.mpl_connect("motion_notify_event", hover)
+        
+        fig.subplots_adjust(left=0.2, right=0.95, top=0.9, bottom=0.15)
+
+        self.current_canvas = FigureCanvasTkAgg(fig, master=self.chart_frame)
+        self.current_canvas.draw()
+        self.current_canvas.get_tk_widget().pack(fill="both", expand=True, padx=10, pady=(10, 0))
+
+        self.current_toolbar = CustomToolbar(self.current_canvas, self.chart_frame)
+        self.current_toolbar.update()
+        self.current_toolbar.pack(side="bottom", fill="x", padx=10, pady=5)
+        self.current_toolbar.config(background='#343638')
+        for widget in self.current_toolbar.winfo_children():
+            widget.config(background='#343638')
+        self.current_toolbar._message_label.config(background='#343638', foreground='white')
+
+
+
+
+
+
+
+
+
+
+    def draw_day_of_week(self):
+            self.clear_chart()
+
+            trades = self.app.db.get_all_trades()
+            # 0 = Понеділок, 6 = Неділя
+            days_profit = {0: 0.0, 1: 0.0, 2: 0.0, 3: 0.0, 4: 0.0, 5: 0.0, 6: 0.0}
+            days_names = ['Пн', 'Вв', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд']
+
+            for trade in trades:
+                if trade[10] == 1 and trade[12] not in (None, ""):
+                    try:
+                        trade_date = datetime.strptime(trade[1], "%d.%m.%Y")
+                    except ValueError:
+                        try:
+                            trade_date = datetime.strptime(trade[1], "%d.%m.%y")
+                        except ValueError:
+                            continue
+                    try:
+                        profit = float(trade[12])
+                        weekday = trade_date.weekday()
+                        days_profit[weekday] += profit
+                    except ValueError:
+                        continue
+
+            # Беремо робочі дні + вихідні (якщо там були угоди)
+            active_indices = [i for i in range(7) if days_profit[i] != 0.0 or i < 5]
+            labels = [days_names[i] for i in active_indices]
+            values = [days_profit[i] for i in active_indices]
+            colors = ['#2FA572' if v >= 0 else '#E84A5F' for v in values]
+
+            fig, ax = plt.subplots(figsize=(8, 5), dpi=100)
+            fig.patch.set_facecolor('#343638')
+            ax.set_facecolor('#2b2b2b')
+
+            for spine in ax.spines.values():
+                spine.set_color('gray')
+
+            ax.tick_params(colors='white', which='both')
+            bars = ax.bar(labels, values, color=colors, width=0.5)
+            ax.margins(y=0.15)
+            ax.axhline(0, color='gray', linestyle='--', linewidth=1)
+            
+            ax.set_title("Профіт по днях тижня", color='white', pad=15, fontsize=14, fontweight="bold")
+            ax.set_ylabel("Сумарний Профіт ($)", color="white")
+            ax.grid(True, axis='y', color='gray', alpha=0.2, linestyle='--')
+
+            annot = ax.annotate("", xy=(0,0), xytext=(0,10), textcoords="offset points",
+                                bbox=dict(boxstyle="round,pad=0.5", fc="#2b2b2b", ec="gray", lw=1),
+                                color="white", fontsize=10, fontweight="bold")
+            annot.set_visible(False)
+
+            def hover(event):
+                if event.inaxes == ax:
+                    for i, bar in enumerate(bars):
+                        cont, _ = bar.contains(event)
+                        if cont:
+                            x = bar.get_x() + bar.get_width() / 2
+                            y = bar.get_height()
+                            y_pos = y if y > 0 else 0 
+                            annot.xy = (x, y_pos)
+                            
+                            xlim, ylim = ax.get_xlim(), ax.get_ylim()
+                            x_offset = -15 if x > (xlim[0] + xlim[1]) / 2 else 15
+                            ha = "right" if x > (xlim[0] + xlim[1]) / 2 else "left"
+                            y_offset = -15 if y_pos > (ylim[0] + ylim[1]) / 2 else 15
+                            va = "top" if y_pos > (ylim[0] + ylim[1]) / 2 else "bottom"
+
+                            annot.set_position((x_offset, y_offset))
+                            annot.set_ha(ha)
+                            annot.set_va(va)
+                            annot.set_text(f"{labels[i]}\n{values[i]:+.2f}$")
+                            annot.get_bbox_patch().set_edgecolor(colors[i])
+                            annot.set_visible(True)
+                            fig.canvas.draw_idle()
+                            return
+                    if annot.get_visible():
+                        annot.set_visible(False)
+                        fig.canvas.draw_idle()
+
+            fig.canvas.mpl_connect("motion_notify_event", hover)
+            fig.tight_layout()
+
+            self.current_canvas = FigureCanvasTkAgg(fig, master=self.chart_frame)
+            self.current_canvas.draw()
+            self.current_canvas.get_tk_widget().pack(fill="both", expand=True, padx=10, pady=(10, 0))
+            self.current_toolbar = CustomToolbar(self.current_canvas, self.chart_frame)
+            self.current_toolbar.update()
+            self.current_toolbar.pack(side="bottom", fill="x", padx=10, pady=5)
+            self.current_toolbar.config(background='#343638')
+            for widget in self.current_toolbar.winfo_children(): widget.config(background='#343638')
+            self.current_toolbar._message_label.config(background='#343638', foreground='white')
+
+
+    def draw_session_profit(self):
+        self.clear_chart()
+
+        trades = self.app.db.get_all_trades()
+        session_profit = {}
+
+        for trade in trades:
+            if trade[10] == 1 and trade[12] not in (None, ""):
+                session = trade[4].strip() if trade[4] else "Інше"
+                if session == "": session = "Інше"
+                try:
+                    profit = float(trade[12])
+                    session_profit[session] = session_profit.get(session, 0.0) + profit
+                except ValueError:
+                    continue
+
+        if not session_profit:
+            return
+
+        labels = list(session_profit.keys())
+        values = list(session_profit.values())
+        colors = ['#2FA572' if v >= 0 else '#E84A5F' for v in values]
+
+        fig, ax = plt.subplots(figsize=(8, 5), dpi=100)
+        fig.patch.set_facecolor('#343638')
+        ax.set_facecolor('#2b2b2b')
+
+        for spine in ax.spines.values():
+            spine.set_color('gray')
+
+        ax.tick_params(colors='white', which='both')
+        bars = ax.bar(labels, values, color=colors, width=0.5)
+        ax.margins(y=0.15)
+        ax.axhline(0, color='gray', linestyle='--', linewidth=1)
+        
+        ax.set_title("Профіт по Торгових Сесіях", color='white', pad=15, fontsize=14, fontweight="bold")
+        ax.set_ylabel("Сумарний Профіт ($)", color="white")
+        ax.grid(True, axis='y', color='gray', alpha=0.2, linestyle='--')
+
+        annot = ax.annotate("", xy=(0,0), xytext=(0,10), textcoords="offset points",
+                            bbox=dict(boxstyle="round,pad=0.5", fc="#2b2b2b", ec="gray", lw=1),
+                            color="white", fontsize=10, fontweight="bold")
+        annot.set_visible(False)
+
+        def hover(event):
+            if event.inaxes == ax:
+                for i, bar in enumerate(bars):
+                    cont, _ = bar.contains(event)
+                    if cont:
+                        x = bar.get_x() + bar.get_width() / 2
+                        y = bar.get_height()
+                        y_pos = y if y > 0 else 0 
+                        annot.xy = (x, y_pos)
+                        
+                        xlim, ylim = ax.get_xlim(), ax.get_ylim()
+                        x_offset = -15 if x > (xlim[0] + xlim[1]) / 2 else 15
+                        ha = "right" if x > (xlim[0] + xlim[1]) / 2 else "left"
+                        y_offset = -15 if y_pos > (ylim[0] + ylim[1]) / 2 else 15
+                        va = "top" if y_pos > (ylim[0] + ylim[1]) / 2 else "bottom"
+
+                        annot.set_position((x_offset, y_offset))
+                        annot.set_ha(ha)
+                        annot.set_va(va)
+                        annot.set_text(f"{labels[i]}\n{values[i]:+.2f}$")
+                        annot.get_bbox_patch().set_edgecolor(colors[i])
+                        annot.set_visible(True)
+                        fig.canvas.draw_idle()
+                        return
+                if annot.get_visible():
+                    annot.set_visible(False)
+                    fig.canvas.draw_idle()
+
+        fig.canvas.mpl_connect("motion_notify_event", hover)
+        fig.tight_layout()
+
+        self.current_canvas = FigureCanvasTkAgg(fig, master=self.chart_frame)
+        self.current_canvas.draw()
+        self.current_canvas.get_tk_widget().pack(fill="both", expand=True, padx=10, pady=(10, 0))
+        self.current_toolbar = CustomToolbar(self.current_canvas, self.chart_frame)
+        self.current_toolbar.update()
+        self.current_toolbar.pack(side="bottom", fill="x", padx=10, pady=5)
+        self.current_toolbar.config(background='#343638')
+        for widget in self.current_toolbar.winfo_children(): widget.config(background='#343638')
+        self.current_toolbar._message_label.config(background='#343638', foreground='white')
+
+
+    def draw_lot_scatter(self):
+        self.clear_chart()
+
+        trades = self.app.db.get_all_trades()
+        lot_values = []
+        profit_values = []
+        colors = []
+
+        for trade in trades:
+            if trade[10] == 1 and trade[5] not in (None, "") and trade[12] not in (None, ""):
+                try:
+                    lot = float(trade[5])
+                    profit = float(trade[12])
+                    lot_values.append(lot)
+                    profit_values.append(profit)
+                    colors.append('#2FA572' if profit >= 0 else '#E84A5F')
+                except ValueError:
+                    continue
+
+        if not lot_values:
+            return
+
+        fig, ax = plt.subplots(figsize=(8, 5), dpi=100)
+        fig.patch.set_facecolor('#343638')
+        ax.set_facecolor('#2b2b2b')
+
+        for spine in ax.spines.values():
+            spine.set_color('gray')
+
+        ax.tick_params(colors='white', which='both')
+        ax.xaxis.label.set_color('white')
+        ax.yaxis.label.set_color('white')
+        
+        scatter = ax.scatter(lot_values, profit_values, c=colors, s=60, alpha=0.8, edgecolor='black', linewidth=0.5)
+        ax.margins(x=0.1, y=0.1)
+        ax.axhline(0, color='gray', linestyle='--', linewidth=1)
+        
+        ax.set_title("Залежність: Об'єм (Лот) до Профіту", color='white', pad=15, fontsize=14, fontweight="bold")
+        ax.set_xlabel("Розмір Лота", color="white")
+        ax.set_ylabel("Профіт ($)", color="white")
+        ax.grid(True, color='gray', alpha=0.2, linestyle='--')
+
+        annot = ax.annotate("", xy=(0,0), xytext=(10,10), textcoords="offset points",
+                            bbox=dict(boxstyle="round,pad=0.5", fc="#2b2b2b", ec="gray", lw=1),
+                            color="white", fontsize=10, fontweight="bold")
+        annot.set_visible(False)
+
+        def hover(event):
+            if event.inaxes == ax:
+                cont, ind = scatter.contains(event)
+                if cont:
+                    index = ind["ind"][0]
+                    px, py = lot_values[index], profit_values[index]
+                    annot.xy = (px, py)
+                    
+                    xlim, ylim = ax.get_xlim(), ax.get_ylim()
+                    x_offset = -15 if px > (xlim[0] + xlim[1]) / 2 else 15
+                    ha = "right" if px > (xlim[0] + xlim[1]) / 2 else "left"
+                    y_offset = -15 if py > (ylim[0] + ylim[1]) / 2 else 15
+                    va = "top" if py > (ylim[0] + ylim[1]) / 2 else "bottom"
+
+                    annot.set_position((x_offset, y_offset))
+                    annot.set_ha(ha)
+                    annot.set_va(va)
+                    
+                    annot.set_text(f"Лот: {px}\nПрофіт: {py:+.2f}$")
+                    annot.get_bbox_patch().set_edgecolor(colors[index])
+                    annot.set_visible(True)
+                    fig.canvas.draw_idle()
+                else:
+                    if annot.get_visible():
+                        annot.set_visible(False)
+                        fig.canvas.draw_idle()
+
+        fig.canvas.mpl_connect("motion_notify_event", hover)
+        fig.tight_layout()
+
+        self.current_canvas = FigureCanvasTkAgg(fig, master=self.chart_frame)
+        self.current_canvas.draw()
+        self.current_canvas.get_tk_widget().pack(fill="both", expand=True, padx=10, pady=(10, 0))
+        self.current_toolbar = CustomToolbar(self.current_canvas, self.chart_frame)
+        self.current_toolbar.update()
+        self.current_toolbar.pack(side="bottom", fill="x", padx=10, pady=5)
+        self.current_toolbar.config(background='#343638')
+        for widget in self.current_toolbar.winfo_children(): widget.config(background='#343638')
+        self.current_toolbar._message_label.config(background='#343638', foreground='white')
+
+
+
+
+
+
+
+
+
+
+
+    def draw_calendar_heatmap(self):
+        from datetime import timedelta # Імпортуємо локально, щоб не ламало інший код
+        self.clear_chart()
+
+        trades = self.app.db.get_all_trades()
+        daily_profit = {}
+
+        # Збираємо сумарний профіт за кожен день
+        for trade in trades:
+            if trade[10] == 1 and trade[12] not in (None, ""):
+                try:
+                    trade_date = datetime.strptime(trade[1], "%d.%m.%Y").date()
+                except ValueError:
+                    try:
+                        trade_date = datetime.strptime(trade[1], "%d.%m.%y").date()
+                    except ValueError:
+                        continue
+                try:
+                    profit = float(trade[12])
+                    daily_profit[trade_date] = daily_profit.get(trade_date, 0.0) + profit
+                except ValueError:
+                    continue
+
+        if not daily_profit:
+            return
+
+        min_date = min(daily_profit.keys())
+        max_date = max(daily_profit.keys())
+        
+        # Знаходимо понеділок того тижня, з якого почалася торгівля
+        start_monday = min_date - timedelta(days=min_date.weekday())
+
+        x_weeks = []
+        y_days = []
+        colors = []
+        alphas = []
+        profits = []
+        dates_str = []
+
+        # Щоб зробити ефект "теплової карти", знаходимо максимальний профіт/збиток
+        max_abs_profit = max([abs(v) for v in daily_profit.values()] + [1.0])
+
+        current_date = start_monday
+        while current_date <= max_date:
+            if current_date in daily_profit:
+                profit = daily_profit[current_date]
+                week_idx = (current_date - start_monday).days // 7
+                day_idx = current_date.weekday() # 0 = Пн, 6 = Нд
+
+                x_weeks.append(week_idx)
+                y_days.append(day_idx)
+                profits.append(profit)
+                dates_str.append(current_date.strftime("%d.%m.%Y"))
+
+                if profit > 0:
+                    colors.append('#2FA572')
+                elif profit < 0:
+                    colors.append('#E84A5F')
+                else:
+                    colors.append('gray')
+
+                # Розрахунок прозорості: чим більша сума, тим яскравіший квадрат
+                alpha = min(abs(profit) / max_abs_profit, 1.0) * 0.7 + 0.3
+                alphas.append(alpha)
+            current_date += timedelta(days=1)
+
+        fig, ax = plt.subplots(figsize=(8, 5), dpi=100)
+        fig.patch.set_facecolor('#343638')
+        ax.set_facecolor('#2b2b2b')
+
+        for spine in ax.spines.values():
+            spine.set_color('gray')
+
+        ax.tick_params(colors='white', which='both')
+        
+        # Малюємо квадратики
+        scatter = ax.scatter(x_weeks, y_days, c=colors, s=350, alpha=alphas, marker='s', edgecolor='#2b2b2b', linewidth=1)
+
+        # Налаштування осі Y (Дні тижня)
+        ax.set_yticks(range(7))
+        ax.set_yticklabels(['Пн', 'Вв', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'], color='white')
+        ax.invert_yaxis()  # Перевертаємо, щоб Пн був зверху
+        
+        # Налаштування осі X
+        ax.set_xticks([])  # Ховаємо цифри тижнів, щоб графік був чистішим
+        ax.set_title("Теплова карта прибутковості", color='white', pad=15, fontsize=14, fontweight="bold")
+        ax.set_xlabel("Дистанція у тижнях →", color="white", labelpad=10)
+        
+        # Вимикаємо сітку, оскільки це календар
+        ax.grid(False) 
+# ... твій код вище (до ax.grid(False)) ...
+        ax.grid(False) 
+
+        # ДОДАЄМО ВІДСТУПИ, щоб крайні квадратики не прилипали до стінок
+        ax.margins(x=0.1, y=0.1)
+
+        # annotation_clip=False забороняє обрізати плашку, якщо вона трохи вилізе
+        annot = ax.annotate("", xy=(0,0), xytext=(10,10), textcoords="offset points",
+                            bbox=dict(boxstyle="round,pad=0.5", fc="#2b2b2b", ec="gray", lw=1),
+                            color="white", fontsize=10, fontweight="bold",
+                            annotation_clip=False)
+        annot.set_visible(False)
+
+        def hover(event):
+            if event.inaxes == ax:
+                cont, ind = scatter.contains(event)
+                if cont:
+                    index = ind["ind"][0]
+                    px, py = x_weeks[index], y_days[index]
+                    annot.xy = (px, py)
+                    
+                    xlim = ax.get_xlim()
+                    
+                    # Логіка по X (вліво/вправо)
+                    if px > (xlim[0] + xlim[1]) / 2:
+                        x_offset = -15
+                        ha = "right"
+                    else:
+                        x_offset = 15
+                        ha = "left"
+
+                    # Логіка по Y (ОСКІЛЬКИ ВІСЬ ПЕРЕВЕРНУТА: 0 - це верх, 6 - це низ)
+                    if py < 3:  # Якщо це Пн, Вв, Ср (верхня частина) - кидаємо плашку ВНИЗ
+                        y_offset = -15
+                        va = "top"
+                    else:       # Якщо це Пт, Сб, Нд (нижня частина) - кидаємо плашку ВГОРУ
+                        y_offset = 15
+                        va = "bottom"
+
+                    annot.set_position((x_offset, y_offset))
+                    annot.set_ha(ha)
+                    annot.set_va(va)
+                    
+                    annot.set_text(f"Дата: {dates_str[index]}\nПрофіт: {profits[index]:+.2f}$")
+                    annot.get_bbox_patch().set_edgecolor(colors[index])
+                    annot.set_visible(True)
+                    fig.canvas.draw_idle()
+                else:
+                    if annot.get_visible():
+                        annot.set_visible(False)
+                        fig.canvas.draw_idle()
+
+        fig.canvas.mpl_connect("motion_notify_event", hover)
+        
+        # Трохи збільшуємо верхній відступ (top=0.85 замість 0.9), щоб плашці точно було місце
+        fig.subplots_adjust(left=0.1, right=0.95, top=0.85, bottom=0.15)
+
+        self.current_canvas = FigureCanvasTkAgg(fig, master=self.chart_frame)
+        self.current_canvas.draw()
+        self.current_canvas.get_tk_widget().pack(fill="both", expand=True, padx=10, pady=(10, 0))
+        
+        self.current_toolbar = CustomToolbar(self.current_canvas, self.chart_frame)
+        self.current_toolbar.update()
+        self.current_toolbar.pack(side="bottom", fill="x", padx=10, pady=5)
+        self.current_toolbar.config(background='#343638')
+        for widget in self.current_toolbar.winfo_children(): widget.config(background='#343638')
+        self.current_toolbar._message_label.config(background='#343638', foreground='white')

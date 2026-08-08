@@ -6,7 +6,7 @@ from ui_manage_brokers import ManageBrokersFrame
 
 class HeaderFrame(ctk.CTkFrame):
     def __init__(self, app):
-        super().__init__(app)
+        super().__init__(app, fg_color = "transparent")
         self.app = app
         
         
@@ -308,7 +308,7 @@ class SettingsWindow(ctk.CTkToplevel):
     def __init__(self, app):
         super().__init__(app)
         self.app = app
-        self.geometry("500x600")
+        self.geometry("500x650")
         self.title(self.app.get_text("settings", "combo_lang"))
 
         self.tabview = ctk.CTkTabview(self)
@@ -373,6 +373,11 @@ class SettingsWindow(ctk.CTkToplevel):
                 )
         self.btn_adjust.pack(pady = 10, padx = 5, expand = True, side = 'left')
 
+
+
+        self.currency_frame = ctk.CTkFrame(master = self.tab_balance, fg_color = "transparent")
+        self.currency_frame.pack(pady = 10, padx = 15, fill = "x")
+
         self.update_balance_display()
 
         self.combo_change_lang = ctk.CTkComboBox(master = self.tab_other, 
@@ -396,7 +401,7 @@ class SettingsWindow(ctk.CTkToplevel):
 
         self.balance_view.configure(state = "normal")
         self.balance_view.delete(0, "end")
-        self.balance_view.insert(0, f"{balance:.2f}₴")
+        self.balance_view.insert(0, f"{balance:.2f} $ ")
         self.balance_view.configure(state = "readonly")
 
     def change_language(self, choice):

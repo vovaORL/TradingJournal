@@ -129,7 +129,7 @@ class DatabaseManager():
         return self.cursor.fetchone()[0]
     
     def get_lose_trades_count(self):
-        self.cursor.execute("SELECT COUNT(*) FROM trades WHERE outcome = 'Lose'")
+        self.cursor.execute("SELECT COUNT(*) FROM trades WHERE outcome = 'Loss'")
         return self.cursor.fetchone()[0]
 
 

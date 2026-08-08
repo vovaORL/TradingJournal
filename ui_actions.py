@@ -7,7 +7,7 @@ import os
 
 class ActionsFrame(ctk.CTkFrame):
     def __init__(self, app):
-        super().__init__(app)
+        super().__init__(app, fg_color="transparent")
         self.app = app
         
 

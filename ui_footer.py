@@ -2,7 +2,7 @@ import customtkinter as ctk
 
 class FooterFrame(ctk.CTkFrame):
     def __init__(self, app):
-        super().__init__(app)
+        super().__init__(app, fg_color = "transparent")
         self.app = app
 
 
@@ -44,7 +44,7 @@ class FooterFrame(ctk.CTkFrame):
         self.winrate_footer.configure(text = f"{self.app.get_text('footer', 'winrate_footer')} {winrate:.2f}%")
 
         balance = self.app.db.get_balance()
-        self.bls_footer.configure(text = f"{self.app.get_text('footer', 'bls_footer')} {balance:.2f}₴")
+        self.bls_footer.configure(text = f"{self.app.get_text('footer', 'bls_footer')} {balance:.2f} $ ")
 
         self.total_lots.configure(text = f"{self.app.get_text('footer', 'total_lots')} {total_lots}")
 
