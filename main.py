@@ -37,6 +37,9 @@ class TradingApp(ctk.CTk):
         self.geometry("1000x600")
         self.title("Trading Journal")
         self.minsize(400,300)
+        
+
+
 
         icon_path = get_resource_path("icon.ico")
         if os.path.exists(icon_path):
