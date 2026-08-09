@@ -41,13 +41,13 @@ class TradingApp(ctk.CTk):
 
 
 
-        icon_path = get_resource_path("icon.ico")
+        icon_path = get_resource_path("icon.png")
         if os.path.exists(icon_path):
             try:
-                self.iconbitmap(icon_path)
-            except:
-                pass
-
+                icon_img = tk.PhotoImage(file=icon_path)
+                self.wm_iconphoto(True, icon_img)
+            except Exception as e:
+                print(f"Не вдалося встановити іконку: {e}")
 
 
 
