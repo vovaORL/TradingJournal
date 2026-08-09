@@ -3,6 +3,7 @@ import tkinter as ct
 from PIL import Image
 from stats_module.ui_statistics import StatisticsWindow
 from ui_manage_brokers import ManageBrokersFrame
+from app_paths import get_resource_path
 
 class HeaderFrame(ctk.CTkFrame):
     def __init__(self, app):
@@ -13,8 +14,8 @@ class HeaderFrame(ctk.CTkFrame):
         header_font = ("Arial", 15, "bold")
 
         self.icon_image = ctk.CTkImage(
-                light_image = Image.open("Image_for_app/add_pair.png"),
-                dark_image = Image.open("Image_for_app/add_pair.png"),
+                light_image = Image.open(get_resource_path("Image_for_app/add_pair.png")),
+                dark_image = Image.open(get_resource_path("Image_for_app/add_pair.png")),
                 size = (24, 24)
                 )
          
