@@ -30,8 +30,8 @@ class ChartsTab(ctk.CTkFrame):
         self.menu_frame.grid(row = 0, column = 0, sticky = "nsew", padx = (15, 5), pady = 15)
 
 
-        lbl_menu = ctk.CTkLabel(self.menu_frame, text = self.app.get_text("statistic", "choose_chart"), font = ("Arial", 16, "bold"))
-        lbl_menu.pack(pady = (20, 10))
+        self.lbl_menu = ctk.CTkLabel(self.menu_frame, text = self.app.get_text("statistic", "choose_chart"), font = ("Arial", 16, "bold"))
+        self.lbl_menu.pack(pady = (20, 10))
 
 
 
@@ -295,9 +295,22 @@ class ChartsTab(ctk.CTkFrame):
 
 
 
+
     def refresh_text(self):
-        pass
-    
+        if hasattr(self, "lbl_menu"):
+            self.lbl_menu.configure(text=self.app.get_text("statistic", "choose_chart"))
+            
+        self.btn_equity.configure(text=self.app.get_text("statistic", "equity_chart"))
+        self.btn_pl_days.configure(text=self.app.get_text("statistic", "pl_chart"))
+        self.btn_drawdown.configure(text=self.app.get_text("statistic", "drawdown_chart"))
+        self.btn_rr_scatter.configure(text=self.app.get_text("statistic", "rr_chart"))
+        self.btn_long_short.configure(text=self.app.get_text("statistic", "long_short_chart"))
+        self.btn_assets_profit.configure(text=self.app.get_text("statistic", "assets_chart"))
+        self.btn_day_of_week.configure(text=self.app.get_text("statistic", "profit_on_days"))
+        self.btn_session.configure(text=self.app.get_text("statistic", "profit_on_sessions"))
+        self.btn_lot_scatter.configure(text=self.app.get_text("statistic", "lot_scatter"))
+        self.btn_calendar.configure(text=self.app.get_text("statistic", "calendar"))
+
 
 
 
@@ -896,7 +909,15 @@ class ChartsTab(ctk.CTkFrame):
             trades = self.app.db.get_all_trades()
             # 0 = Понеділок, 6 = Неділя
             days_profit = {0: 0.0, 1: 0.0, 2: 0.0, 3: 0.0, 4: 0.0, 5: 0.0, 6: 0.0}
-            days_names = ['Пн', 'Вв', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд']
+            days_names = [
+                    self.app.get_text("statistic", "monday"),
+                    self.app.get_text("statistic", "tuesday"),
+                    self.app.get_text("statistic", "wednesday"),
+                    self.app.get_text("statistic", "thursday"),
+                    self.app.get_text("statistic", "friday"),
+                    self.app.get_text("statistic", "saturday"),
+                    self.app.get_text("statistic", "sunday"),
+                    ]
 
             for trade in trades:
                 if trade[10] == 1 and trade[12] not in (None, ""):
@@ -932,8 +953,8 @@ class ChartsTab(ctk.CTkFrame):
             ax.margins(y=0.15)
             ax.axhline(0, color='gray', linestyle='--', linewidth=1)
             
-            ax.set_title("Профіт по днях тижня", color='white', pad=15, fontsize=14, fontweight="bold")
-            ax.set_ylabel("Сумарний Профіт ($)", color="white")
+            ax.set_title(self.app.get_text("statistic", "pr_on_day"), color='white', pad=15, fontsize=14, fontweight="bold")
+            ax.set_ylabel(self.app.get_text("statistic", "profit_sum"), color="white")
             ax.grid(True, axis='y', color='gray', alpha=0.2, linestyle='--')
 
             annot = ax.annotate("", xy=(0,0), xytext=(0,10), textcoords="offset points",
@@ -1018,8 +1039,8 @@ class ChartsTab(ctk.CTkFrame):
         ax.margins(y=0.15)
         ax.axhline(0, color='gray', linestyle='--', linewidth=1)
         
-        ax.set_title("Профіт по Торгових Сесіях", color='white', pad=15, fontsize=14, fontweight="bold")
-        ax.set_ylabel("Сумарний Профіт ($)", color="white")
+        ax.set_title(self.app.get_text("statistic", "pr_on_session"), color='white', pad=15, fontsize=14, fontweight="bold")
+        ax.set_ylabel(self.app.get_text("statistic", "profit_sum"), color="white")
         ax.grid(True, axis='y', color='gray', alpha=0.2, linestyle='--')
 
         annot = ax.annotate("", xy=(0,0), xytext=(0,10), textcoords="offset points",
@@ -1106,9 +1127,9 @@ class ChartsTab(ctk.CTkFrame):
         ax.margins(x=0.1, y=0.1)
         ax.axhline(0, color='gray', linestyle='--', linewidth=1)
         
-        ax.set_title("Залежність: Об'єм (Лот) до Профіту", color='white', pad=15, fontsize=14, fontweight="bold")
-        ax.set_xlabel("Розмір Лота", color="white")
-        ax.set_ylabel("Профіт ($)", color="white")
+        ax.set_title(self.app.get_text("statistic", "lot_vs_pr"), color='white', pad=15, fontsize=14, fontweight="bold")
+        ax.set_xlabel(self.app.get_text("statistic", "lots_size"), color="white")
+        ax.set_ylabel(self.app.get_text("statistic", "profit"), color="white")
         ax.grid(True, color='gray', alpha=0.2, linestyle='--')
 
         annot = ax.annotate("", xy=(0,0), xytext=(10,10), textcoords="offset points",
@@ -1134,7 +1155,7 @@ class ChartsTab(ctk.CTkFrame):
                     annot.set_ha(ha)
                     annot.set_va(va)
                     
-                    annot.set_text(f"Лот: {px}\nПрофіт: {py:+.2f}$")
+                    annot.set_text(f"Lot: {px}\nProfit: {py:+.2f}$")
                     annot.get_bbox_patch().set_edgecolor(colors[index])
                     annot.set_visible(True)
                     fig.canvas.draw_idle()
@@ -1167,13 +1188,12 @@ class ChartsTab(ctk.CTkFrame):
 
 
     def draw_calendar_heatmap(self):
-        from datetime import timedelta # Імпортуємо локально, щоб не ламало інший код
+        from datetime import timedelta
         self.clear_chart()
 
         trades = self.app.db.get_all_trades()
         daily_profit = {}
 
-        # Збираємо сумарний профіт за кожен день
         for trade in trades:
             if trade[10] == 1 and trade[12] not in (None, ""):
                 try:
@@ -1195,7 +1215,6 @@ class ChartsTab(ctk.CTkFrame):
         min_date = min(daily_profit.keys())
         max_date = max(daily_profit.keys())
         
-        # Знаходимо понеділок того тижня, з якого почалася торгівля
         start_monday = min_date - timedelta(days=min_date.weekday())
 
         x_weeks = []
@@ -1205,7 +1224,6 @@ class ChartsTab(ctk.CTkFrame):
         profits = []
         dates_str = []
 
-        # Щоб зробити ефект "теплової карти", знаходимо максимальний профіт/збиток
         max_abs_profit = max([abs(v) for v in daily_profit.values()] + [1.0])
 
         current_date = start_monday
@@ -1227,7 +1245,6 @@ class ChartsTab(ctk.CTkFrame):
                 else:
                     colors.append('gray')
 
-                # Розрахунок прозорості: чим більша сума, тим яскравіший квадрат
                 alpha = min(abs(profit) / max_abs_profit, 1.0) * 0.7 + 0.3
                 alphas.append(alpha)
             current_date += timedelta(days=1)
@@ -1241,28 +1258,29 @@ class ChartsTab(ctk.CTkFrame):
 
         ax.tick_params(colors='white', which='both')
         
-        # Малюємо квадратики
         scatter = ax.scatter(x_weeks, y_days, c=colors, s=350, alpha=alphas, marker='s', edgecolor='#2b2b2b', linewidth=1)
 
-        # Налаштування осі Y (Дні тижня)
         ax.set_yticks(range(7))
-        ax.set_yticklabels(['Пн', 'Вв', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'], color='white')
-        ax.invert_yaxis()  # Перевертаємо, щоб Пн був зверху
+        ax.set_yticklabels([
+            self.app.get_text("statistic", "monday"),
+            self.app.get_text("statistic", "tuesday"),
+            self.app.get_text("statistic", "wednesday"),
+            self.app.get_text("statistic", "thursday"),
+            self.app.get_text("statistic", "friday"),
+            self.app.get_text("statistic", "saturday"),
+            self.app.get_text("statistic", "sunday"),
+            ], color='white')
+        ax.invert_yaxis()
         
-        # Налаштування осі X
-        ax.set_xticks([])  # Ховаємо цифри тижнів, щоб графік був чистішим
-        ax.set_title("Теплова карта прибутковості", color='white', pad=15, fontsize=14, fontweight="bold")
-        ax.set_xlabel("Дистанція у тижнях →", color="white", labelpad=10)
+        ax.set_xticks([])
+        ax.set_title(self.app.get_text("statistic", "profit_heatmap"), color='white', pad=15, fontsize=14, fontweight="bold")
+        ax.set_xlabel(self.app.get_text("statistic", "distance_in_week"), color="white", labelpad=10)
         
-        # Вимикаємо сітку, оскільки це календар
         ax.grid(False) 
-# ... твій код вище (до ax.grid(False)) ...
         ax.grid(False) 
 
-        # ДОДАЄМО ВІДСТУПИ, щоб крайні квадратики не прилипали до стінок
         ax.margins(x=0.1, y=0.1)
 
-        # annotation_clip=False забороняє обрізати плашку, якщо вона трохи вилізе
         annot = ax.annotate("", xy=(0,0), xytext=(10,10), textcoords="offset points",
                             bbox=dict(boxstyle="round,pad=0.5", fc="#2b2b2b", ec="gray", lw=1),
                             color="white", fontsize=10, fontweight="bold",
@@ -1279,7 +1297,6 @@ class ChartsTab(ctk.CTkFrame):
                     
                     xlim = ax.get_xlim()
                     
-                    # Логіка по X (вліво/вправо)
                     if px > (xlim[0] + xlim[1]) / 2:
                         x_offset = -15
                         ha = "right"
@@ -1287,11 +1304,10 @@ class ChartsTab(ctk.CTkFrame):
                         x_offset = 15
                         ha = "left"
 
-                    # Логіка по Y (ОСКІЛЬКИ ВІСЬ ПЕРЕВЕРНУТА: 0 - це верх, 6 - це низ)
-                    if py < 3:  # Якщо це Пн, Вв, Ср (верхня частина) - кидаємо плашку ВНИЗ
+                    if py < 3:
                         y_offset = -15
                         va = "top"
-                    else:       # Якщо це Пт, Сб, Нд (нижня частина) - кидаємо плашку ВГОРУ
+                    else:
                         y_offset = 15
                         va = "bottom"
 
@@ -1310,7 +1326,6 @@ class ChartsTab(ctk.CTkFrame):
 
         fig.canvas.mpl_connect("motion_notify_event", hover)
         
-        # Трохи збільшуємо верхній відступ (top=0.85 замість 0.9), щоб плашці точно було місце
         fig.subplots_adjust(left=0.1, right=0.95, top=0.85, bottom=0.15)
 
         self.current_canvas = FigureCanvasTkAgg(fig, master=self.chart_frame)

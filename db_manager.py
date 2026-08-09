@@ -1,13 +1,19 @@
 import sqlite3
 import os
+from app_paths import get_app_data_dir
 
 
 
 class DatabaseManager():
     def __init__(self):
+        app_dir = get_app_data_dir()
 
-        self.conn = sqlite3.connect("trades.db")
+        db_path = os.path.join(app_dir, "trades.db")
+
+
+        self.conn = sqlite3.connect(db_path)
         self.cursor = self.conn.cursor()
+
 
         self.cursor.execute('''
             CREATE TABLE IF NOT EXISTS trades (
@@ -54,6 +60,15 @@ class DatabaseManager():
                             ''')
         self.conn.commit()
 
+        self.cursor.execute('''
+                            CREATE TABLE IF NOT EXISTS wallet (id INTEGER PRIMARY KEY, balance REAL)
+                            ''')
+        self.cursor.execute('SELECT COUNT(*) FROM wallet')
+        count = self.cursor.fetchone()[0]
+
+        if count == 0:
+            self.cursor.execute('INSERT INTO wallet (balance) VALUES (0.0)')
+        self.conn.commit()
     
 
     def get_all_brokers(self):
@@ -96,15 +111,6 @@ class DatabaseManager():
 
 
 
-        self.cursor.execute('''
-                            CREATE TABLE IF NOT EXISTS wallet (id INTEGER PRIMARY KEY, balance REAL)
-                            ''')
-        self.cursor.execute('SELECT COUNT(*) FROM wallet')
-        count = self.cursor.fetchone()[0]
-
-        if count == 0:
-            self.cursor.execute('INSERT INTO wallet (balance) VALUES (0.0)')
-        self.conn.commit()
 
     
 

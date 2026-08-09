@@ -1,8 +1,15 @@
 import json
 import os
+from app_paths import get_app_data_dir
 
 class LanguageManager:
     def __init__(self):
+
+
+        app_dir = get_app_data_dir()
+        self.config_file = os.path.join(app_dir, "language.json")
+
+
         self.translations = {
                 "uk": {
                     "menu":{
@@ -151,6 +158,19 @@ class LanguageManager:
                         "profitable": "Прибутковість: Long/Short",
                         "profit_sum": "Сумарний Профіт ($)",
                         "profit_sum_assets": "Сумарний профіт по Активах",
+                        "monday": "Пн",
+                        "tuesday": "Вт",
+                        "wednesday": "Ср",
+                        "thursday": "Чт",
+                        "friday": "Пт",
+                        "saturday": "Сб",
+                        "sunday": "Нд",
+                        "pr_on_day": "Профіт по днях тижня",
+                        "pr_on_session": "Профіт по Торгових Сесіях",
+                        "lots_size": "Розмір Лота",
+                        "lot_vs_pr": "Лот vs Профіт",
+                        "profit_heatmap": "Теплова карта прибутку",
+                        "distance_in_week": "Дистанція у тижнях →",
                             },
                     "messagebox":{
                         "messagebox_error": "Будь ласка, заповніть усі поля",
@@ -310,6 +330,19 @@ class LanguageManager:
                         "profitable": "Profitable: Long/Short",
                         "profit_sum": "Total Profit ($)",
                         "profit_sum_assets": "Total profit by assets",
+                        "monday": "Mn",
+                        "tuesday": "Tu",
+                        "wednesday": "We",
+                        "thursday": "Th",
+                        "friday": "Fr",
+                        "saturday": "Sa",
+                        "sunday": "Su",
+                        "pr_on_day": "Profit on days",
+                        "pr_on_session": "Profit on sessions",
+                        "lots_size": "Lots size",
+                        "lot_vs_pr": "Lot Size vs. Profit",
+                        "profit_heatmap": "Profitability Heatmap",
+                        "distance_in_week": "Distance in weeks →",
                             },
                     "messagebox":{
                         "messagebox_error": "Please fill in all fields",
@@ -326,18 +359,17 @@ class LanguageManager:
         
 
     def load_language(self):
-        if os.path.exists("language.json"):
-            with open("language.json", "r") as f:
-                config =  json.load(f)
+        if os.path.exists(self.config_file):
+            with open(self.config_file, "r") as f:
+                config = json.load(f)
             return config.get("language", "en")
         return "en"
-
 
 
     
     def save_language(self, lang):
         self.current_lang = lang
-        with open("language.json", "w") as f:
+        with open(self.config_file, "w") as f:
             json.dump({"language": self.current_lang}, f)
 
 

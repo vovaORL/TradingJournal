@@ -11,9 +11,9 @@ class StatisticsWindow(ctk.CTkToplevel):
 
         self.title(self.app.get_text('settings', 'btn_statistic'))
         self.geometry("900x700")
-
-        self.transient()
-        self.grab_set()
+        
+        #self.transient()
+        #self.grab_set()
 
         self.tabview = ctk.CTkTabview(self)
         self.tabview.pack(fill="both", expand=True, padx=10, pady=10)

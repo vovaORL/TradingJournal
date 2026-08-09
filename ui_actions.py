@@ -1,6 +1,7 @@
 import customtkinter as ctk
 from tkinter import messagebox, filedialog
 from datetime import datetime
+from app_paths import get_app_data_dir
 import shutil
 import os
 
@@ -432,19 +433,18 @@ class AddTradeWindow(ctk.CTkToplevel):
 
         saved_paths = []
 
-
-        save_folder = "trade_images"
+        app_dir = get_app_data_dir()
+        save_folder = os.path.join(app_dir, "trade_images")
+        
         if not os.path.exists(save_folder):
             os.makedirs(save_folder)
 
-
         for index, old_path in enumerate(self.selected_images):
             extension = os.path.splitext(old_path)[1]
-
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             new_name = f"img_{timestamp}_{index}{extension}"
 
-            new_path = os.path.join("trade_images", new_name)
+            new_path = os.path.join(save_folder, new_name)
 
             shutil.copy(old_path, new_path)
             saved_paths.append(new_name)
@@ -559,13 +559,13 @@ class TradeDetailsWindow(ctk.CTkToplevel):
         self.destroy()
 
     def open_image(self, img_name):
-        full_path = os.path.join("trade_images", img_name)
+        app_dir = get_app_data_dir()
+        full_path = os.path.join(app_dir, "trade_images", img_name)
 
         if os.path.exists(full_path):
             os.startfile(full_path)
         else:
             messagebox.showerror("Error", f"Image {img_name} not found")
-
 
 
 
@@ -947,23 +947,21 @@ class EditTradeWindow(ctk.CTkToplevel):
 
         saved_paths = []
 
-
-        save_folder = "trade_images"
+        app_dir = get_app_data_dir()
+        save_folder = os.path.join(app_dir, "trade_images")
+        
         if not os.path.exists(save_folder):
             os.makedirs(save_folder)
 
-
         for index, old_path in enumerate(self.selected_images):
             extension = os.path.splitext(old_path)[1]
-
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             new_name = f"img_{timestamp}_{index}{extension}"
 
-            new_path = os.path.join("trade_images", new_name)
+            new_path = os.path.join(save_folder, new_name)
 
             shutil.copy(old_path, new_path)
             saved_paths.append(new_name)
-
 
         val_image_paths = ",".join(saved_paths)
         self.app.save_edit_trade(self.trade_id, val_date, val_direction, val_assets, val_session, val_lot_size, val_entry_price, val_exit_price, val_sl, val_rr, val_is_closed, val_outcome, val_profit, val_broker, val_image_paths)

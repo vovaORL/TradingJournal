@@ -7,6 +7,7 @@ from ui_table import TradeFrame
 from ui_footer import FooterFrame
 from db_manager import DatabaseManager
 from stats_module.ui_statistics import StatisticsWindow
+import tkinter as tk
 import os
 
 
@@ -36,6 +37,16 @@ class TradingApp(ctk.CTk):
         self.title("Trading Journal")
         self.minsize(400,300)
 
+        icon_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "icon.ico")
+        try:
+            self.iconbitmap(icon_path)
+        except Exception as e:
+            print(f"Хуйня з іконкою: {e}")
+
+
+
+
+
         self.setup_layout()
         self.protocol("WM_DELETE_WINDOW", self.close_entrire_app)
 
@@ -44,10 +55,23 @@ class TradingApp(ctk.CTk):
 
 
     def open_statistics_window(self):
-        if hasattr(self, "stat_window") and self.stat_window.winfo_exists():
-            self.stat_window.focus()
-        else:
-            self.stat_window = StatisticsWindow(self)
+            if hasattr(self, "stat_window") and self.stat_window.winfo_exists():
+                self.stat_window.state("normal")
+                
+                self.stat_window.attributes("-topmost", True)
+                
+                self.stat_window.after(100, lambda: self.stat_window.attributes("-topmost", False))
+                
+                self.stat_window.lift()
+                self.stat_window.focus_force()
+            else:
+                self.stat_window = StatisticsWindow(self)
+                self.stat_window.attributes("-topmost", True)
+                self.stat_window.after(100, lambda: self.stat_window.attributes("-topmost", False))
+                self.stat_window.focus_force()
+
+
+
 
 
     def close_entrire_app(self):
