@@ -40,14 +40,24 @@ class TradingApp(ctk.CTk):
         
 
 
+        icon_ico_path = get_resource_path("icon.ico")
+        icon_png_path = get_resource_path("icon.png")
 
-        icon_path = get_resource_path("icon.png")
-        if os.path.exists(icon_path):
+        if os.name == 'nt':
+            import ctypes
             try:
-                icon_img = tk.PhotoImage(file=icon_path)
-                self.wm_iconphoto(True, icon_img)
-            except Exception as e:
-                print(f"Не вдалося встановити іконку: {e}")
+                myappid = 'trading.journal.app.v1'
+                ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(myappid)
+            except Exception:
+                pass
+
+        if os.name == 'nt' and os.path.exists(icon_ico_path):
+            self.iconbitmap(icon_ico_path)
+        elif os.path.exists(icon_png_path):
+            self.icon_img = tk.PhotoImage(file=icon_png_path)
+            self.wm_iconphoto(True, self.icon_img)
+        else:
+            print("ІКОНКУ НЕ ЗНАЙДЕНО! Перевір шляхи пакування.")
 
 
 
