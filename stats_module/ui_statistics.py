@@ -12,8 +12,6 @@ class StatisticsWindow(ctk.CTkToplevel):
         self.title(self.app.get_text('settings', 'btn_statistic'))
         self.geometry("900x700")
         
-        #self.transient()
-        #self.grab_set()
 
         self.tabview = ctk.CTkTabview(self)
         self.tabview.pack(fill="both", expand=True, padx=10, pady=10)
@@ -36,6 +34,8 @@ class StatisticsWindow(ctk.CTkToplevel):
         self.charts_tab = ChartsTab(master = self.tabview.tab(self.tab_3_name), app = self.app)
         self.charts_tab.pack(fill = "both", expand = True)
 
+        self.after(200, lambda: self.app.apply_icon_to_window(self))
+
 
 
 
@@ -55,3 +55,4 @@ class StatisticsWindow(ctk.CTkToplevel):
             self.general_tab.refresh_text()
         if hasattr(self, "charts_tab") and self.charts_tab.winfo_exists():
             self.charts_tab.refresh_text()
+

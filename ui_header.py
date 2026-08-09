@@ -140,6 +140,7 @@ class HeaderFrame(ctk.CTkFrame):
         from datetime import datetime
         if hasattr(self, "custom_period_win") and self.custom_period_win.winfo_exists():
             self.custom_period_win.focus()
+            return
 
 
         self.custom_period_win = ctk.CTkToplevel(self)
@@ -188,6 +189,7 @@ class HeaderFrame(ctk.CTkFrame):
         
 
         self.custom_period_win.protocol("WM_DELETE_WINDOW", self.cancel_custom_period)
+        self.custom_period_win.after(200, lambda: self.app.apply_icon_to_window(self.custom_period_win))
 
 
 
@@ -309,7 +311,7 @@ class SettingsWindow(ctk.CTkToplevel):
     def __init__(self, app):
         super().__init__(app)
         self.app = app
-        self.geometry("500x650")
+        self.geometry("500x450")
         self.title(self.app.get_text("settings", "combo_lang"))
 
         self.tabview = ctk.CTkTabview(self)
@@ -394,6 +396,8 @@ class SettingsWindow(ctk.CTkToplevel):
         self.transient(self.app)
         self.grab_set()
         self.focus()
+
+        self.after(200, lambda: self.app.apply_icon_to_window(self))
 
 
 
@@ -483,6 +487,7 @@ class SettingsWindow(ctk.CTkToplevel):
                     command = self.confirm_deposit
                     )
             self.deposit_btn.pack(pady = 10)
+            self.deposit_win.after(200, lambda: self.app.apply_icon_to_window(self.deposit_win))
 
 
     def open_withdraw(self):
@@ -510,6 +515,7 @@ class SettingsWindow(ctk.CTkToplevel):
                     command = self.confirm_withdraw
                     )
             self.withdraw_btn.pack(pady = 10)
+            self.withdraw_win.after(200, lambda: self.app.apply_icon_to_window(self.withdraw_win))
 
     def open_adjust(self):
         if hasattr(self, "adjust_win") and self.adjust_win.winfo_exists():
@@ -536,6 +542,7 @@ class SettingsWindow(ctk.CTkToplevel):
                     command = self.confirm_adjust
                     )
             self.adjust_btn.pack(pady = 10)
+            self.adjust_win.after(200, lambda: self.app.apply_icon_to_window(self.adjust_win))
 
 
 

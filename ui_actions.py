@@ -289,6 +289,21 @@ class AddTradeWindow(ctk.CTkToplevel):
         self.transient(self.app)
         self.focus()
 
+        self.after(200, lambda: self.app.apply_icon_to_window(self))
+
+
+
+    def open_add_trade_window(self):
+        if hasattr(self, "add_window") and self.add_window.winfo_exists():
+            self.add_window.lift()
+            self.add_window.focus_force()
+        else:
+            self.add_window = AddTradeWindow(self)
+
+
+
+
+
 
     def open_image_window(self):
         file_paths = filedialog.askopenfilenames(
@@ -538,6 +553,7 @@ class TradeDetailsWindow(ctk.CTkToplevel):
         self.transient(self.app)
         self.focus()
 
+        self.after(200, lambda: self.app.apply_icon_to_window(self))
 
 
     def select_all(self, event, field):
@@ -779,6 +795,8 @@ class EditTradeWindow(ctk.CTkToplevel):
         self.load_existing_date()
         self.transient(self.app)
         self.focus()
+
+        self.after(200, lambda: self.app.apply_icon_to_window(self))
 
 
 
@@ -1037,6 +1055,8 @@ class ManageAssetsWindow(ctk.CTkToplevel):
         self.transient(self.app)
         self.focus()
 
+        self.after(200, lambda: self.app.apply_icon_to_window(self))
+
     
 
     def load_assets(self):
@@ -1094,7 +1114,9 @@ class ManageAssetsWindow(ctk.CTkToplevel):
                 text = self.app.get_text("menu", "add_asset_name"),
                 title = self.app.get_text("menu", "add_asset"),
                 )
+        dialog.after(200, lambda: self.app.apply_icon_to_window(dialog))
         new_name = dialog.get_input()
+
 
         if new_name:
             new_name = new_name.strip().upper()
@@ -1118,7 +1140,9 @@ class ManageAssetsWindow(ctk.CTkToplevel):
                 text =  self.app.get_text("menu", "edit_asset_name"),
                 title = self.app.get_text("menu", "edit_asset"),
                 )
+        dialog.after(200, lambda: self.app.apply_icon_to_window(dialog))
         new_name = dialog.get_input()
+
         
 
         if new_name:

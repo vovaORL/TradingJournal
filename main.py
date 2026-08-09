@@ -65,6 +65,32 @@ class TradingApp(ctk.CTk):
         self.protocol("WM_DELETE_WINDOW", self.close_entrire_app)
 
         self.trades_frame.load_trades()
+    
+
+
+
+
+
+
+    def apply_icon_to_window(self, window):
+        icon_ico_path = get_resource_path("icon.ico")
+        icon_png_path = get_resource_path("icon.png")
+
+        if os.name == 'nt' and os.path.exists(icon_ico_path):
+            try:
+                window.iconbitmap(icon_ico_path)
+            except:
+                pass
+        elif os.path.exists(icon_png_path):
+            try:
+                window.icon_img = tk.PhotoImage(file=icon_png_path)
+                window.wm_iconphoto(True, window.icon_img)
+            except:
+                pass
+
+
+
+
 
 
 
