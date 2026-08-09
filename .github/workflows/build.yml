@@ -29,7 +29,7 @@ jobs:
     - name: Build for Windows
       if: startsWith(matrix.os, 'windows')
       run: |
-        pyinstaller --noconsole --onefile --name "TradingJournal" --add-data "icon.png;." --add-data "Image_for_app;Image_for_app" main.py
+        pyinstaller --noconsole --onefile --name "TradingJournal" --icon="icon.ico" --add-data "icon.png;." --add-data "Image_for_app;Image_for_app" main.py
 
     - name: Build for macOS and Linux
       if: ${{ !startsWith(matrix.os, 'windows') }}

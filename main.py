@@ -8,6 +8,7 @@ from ui_footer import FooterFrame
 from db_manager import DatabaseManager
 from stats_module.ui_statistics import StatisticsWindow
 import tkinter as tk
+from app_paths import get_resource_path
 import os
 
 
@@ -37,12 +38,12 @@ class TradingApp(ctk.CTk):
         self.title("Trading Journal")
         self.minsize(400,300)
 
-        icon_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "icon.ico")
-        try:
-            self.iconbitmap(icon_path)
-        except Exception as e:
-            print(f"Хуйня з іконкою: {e}")
-
+        icon_path = get_resource_path("icon.ico")
+        if os.path.exists(icon_path):
+            try:
+                self.iconbitmap(icon_path)
+            except:
+                pass
 
 
 
