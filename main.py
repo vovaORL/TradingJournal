@@ -57,7 +57,7 @@ class TradingApp(ctk.CTk):
             self.icon_img = tk.PhotoImage(file=icon_png_path)
             self.wm_iconphoto(True, self.icon_img)
         else:
-            print("ІКОНКУ НЕ ЗНАЙДЕНО! Перевір шляхи пакування.")
+            print("Icon don't find! Check direction.")
 
 
 

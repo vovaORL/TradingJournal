@@ -165,7 +165,7 @@ class AddTradeWindow(ctk.CTkToplevel):
         broker_list = self.app.db.get_all_brokers()
 
         if not broker_list:
-            broker_list = ["No existing brokers"]
+            broker_list = [self.app.get_text("settings", "no_broker")]
 
         self.broker_var = ctk.StringVar(value = broker_list[0])
 

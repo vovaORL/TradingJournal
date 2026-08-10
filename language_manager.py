@@ -80,6 +80,7 @@ class LanguageManager:
                         "tabview_broker": "Брокери",
                         "btn_apply_currency": "Застосувати",
                         "balance_deposit_entry": "Новий баланс (необов'язково)",
+                        "no_broker": "Додайте брокера в Налаштуваннях",
                         },
                     "footer":{
                         "winrate_footer": "Вінрейт: ",
@@ -251,6 +252,7 @@ class LanguageManager:
                         "tabview_broker": "Brokers",
                         "btn_apply_currency": "Apply", 
                         "balance_deposit_entry": "New balance (not neccesary)",
+                        "no_broker": "Add broker in Settings",
                         },
                     "footer":{
                         "winrate_footer": "Winrate: ",
