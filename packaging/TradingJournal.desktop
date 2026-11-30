@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=TradingJournal
+Comment=Trading journal and statistics
+Exec=TradingJournal
+Icon=TradingJournal
+Terminal=false
+Categories=Office;Finance;
+StartupNotify=true

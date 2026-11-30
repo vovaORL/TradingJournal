@@ -51,8 +51,10 @@ class StatisticsWindow(ctk.CTkToplevel):
         self.tab_2_name = self.app.get_text('settings', 'segments')
         self.tab_3_name = self.app.get_text('settings', 'charts')
 
-        if hasattr(self, "segments_tab") and self.segments_tab.winfo_exists():
+        if hasattr(self, "general_tab") and self.general_tab.winfo_exists():
             self.general_tab.refresh_text()
+        if hasattr(self, "segments_tab") and self.segments_tab.winfo_exists():
+            self.segments_tab.refresh_text()
         if hasattr(self, "charts_tab") and self.charts_tab.winfo_exists():
             self.charts_tab.refresh_text()
 

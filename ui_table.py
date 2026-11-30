@@ -273,7 +273,7 @@ class TradeFrame(ctk.CTkFrame):
                 trade_date = datetime.strptime(row[1], "%d.%m.%Y")
             except ValueError:
                 try:
-                    trade_date = datetime.strptime(row[1], "%d.%m.%Y")
+                    trade_date = datetime.strptime(row[1], "%d.%m.%y")
                 except ValueError:
                     filtered_rows.append(row)
                     continue
@@ -329,6 +329,8 @@ class TradeFrame(ctk.CTkFrame):
         for row in self.row_frames:
             row.destroy()
         self.row_frames.clear()
+        self.selected_trade_id = None
+        self.selected_trade_frame = None
         self.current_row = 0
 
 

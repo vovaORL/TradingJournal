@@ -4,24 +4,27 @@ from datetime import datetime
 from app_paths import get_app_data_dir
 import shutil
 import os
+import subprocess
+import sys
+import uuid
 
 
 class ActionsFrame(ctk.CTkFrame):
     def __init__(self, app):
         super().__init__(app, fg_color="transparent")
         self.app = app
-        
 
 
-        self.btn_add = ctk.CTkButton(master = self, text = self.app.get_text("menu", "btn_add"), fg_color = "green", command = self.app.open_add_trade_window) 
+
+        self.btn_add = ctk.CTkButton(master = self, text = self.app.get_text("menu", "btn_add"), fg_color = "green", command = self.app.open_add_trade_window)
         self.btn_add.pack(side = "left", pady = 5, padx = 5)
 
         self.btn_delete = ctk.CTkButton(master = self, text = self.app.get_text("menu", "btn_delete"), fg_color = "red", command = self.delete_selected_trade)
         self.btn_delete.pack(side = "left", pady = 5, padx = 5)
 
-        self.btn_detali = ctk.CTkButton(master = self, 
+        self.btn_detali = ctk.CTkButton(master = self,
                                         text = self.app.get_text("menu", "btn_detali"),
-                                        fg_color = "blue", 
+                                        fg_color = "blue",
                                         command = self.open_trade_details_window)
         self.btn_detali.pack(side = "left", pady = 5, padx = 5)
 
@@ -30,7 +33,7 @@ class ActionsFrame(ctk.CTkFrame):
         selected_id = self.app.trades_frame.selected_trade_id
 
         if selected_id is None:
-            messagebox.showerror(title = "Error", message = self.app.get_text("menu", "delete_btn_error")) 
+            messagebox.showerror(title = "Error", message = self.app.get_text("menu", "delete_btn_error"))
             return
         else:
             full_info= self.app.db.get_trade_by_id(selected_id)
@@ -50,13 +53,10 @@ class ActionsFrame(ctk.CTkFrame):
             messagebox.showerror(title = "Error", message = self.app.get_text("menu", "delete_btn_error"))
         else:
             self.app.db.delete_trade(selected_id)
-            self.app.trades_frame.selected_trade_frame.destroy()
-            self.app.update_statistics()
-            self.app.trades_frame.selected_trade_id = None
-            self.app.trades_frame.selected_trade_frame = None
+            self.app.trades_frame.apply_filters()
 
 
-    
+
 
 
 
@@ -99,7 +99,7 @@ class AddTradeWindow(ctk.CTkToplevel):
                 )
         self.form_frame.pack(pady = (20, 10))
 
-        
+
         self.form_frame.grid_columnconfigure((0, 1), weight = 1)
 
 
@@ -193,7 +193,7 @@ class AddTradeWindow(ctk.CTkToplevel):
                                             fg_color = "#343638",
                                            )
         self.entry_lot_size.grid(row = 0, column = 1, pady = 10, padx = 15)
-        self.entry_lot_size.bind("<KeyRelease>", self.calculate_profit)
+
 
 
 
@@ -208,7 +208,7 @@ class AddTradeWindow(ctk.CTkToplevel):
                                             fg_color = "#343638",
                                               )
         self.entry_entry_price.grid(row = 1, column = 1, pady = 10, padx = 15)
-        self.entry_entry_price.bind("<KeyRelease>", self.calculate_profit)
+
 
 
 
@@ -224,11 +224,11 @@ class AddTradeWindow(ctk.CTkToplevel):
                                             fg_color = "#343638",
                                              )
         self.entry_exit_price.grid(row = 2, column = 1, pady = 10, padx = 15)
-        self.entry_exit_price.bind("<KeyRelease>", self.calculate_profit)
 
 
 
-        
+
+
 
 
 
@@ -245,7 +245,7 @@ class AddTradeWindow(ctk.CTkToplevel):
                 fg_color = "#343638",
                 )
         self.entry_sl.grid(row = 3, column = 1, pady = 10, padx = 15)
-        self.entry_sl.bind("<KeyRelease>", self.calculate_profit)
+
 
 
 
@@ -282,7 +282,7 @@ class AddTradeWindow(ctk.CTkToplevel):
 
 
 
-    
+
 
 
 
@@ -318,66 +318,8 @@ class AddTradeWindow(ctk.CTkToplevel):
 
 
 
-    
 
 
-
-
-
-
-    def calculate_profit(self, event = None):
-        exit_val = self.entry_exit_price.get().strip().replace(',', '.')
-
-        if exit_val == "":
-            self.entry_profit.configure(state = "normal")
-            self.entry_profit.delete(0, "end")
-            return
-
-        
-
-        try:
-            asset = self.combo_active.get()
-            direction = self.combo_direction.get()
-
-            
-            entry_val = self.entry_entry_price.get().strip().replace(',', '.')
-            lots_val = self.entry_lot_size.get().strip().replace(',', '.')
-
-
-            entry_price = float(entry_val)
-            exit_price = float(exit_val)
-            lots = float(lots_val)
-
-
-            if direction == "Long":
-                price_diff = exit_price - entry_price
-            elif direction == "Short":
-                price_diff = entry_price - exit_price
-            else:
-                price_diff = 0.0
-            
-
-            if "XAU" in asset:
-                contract_size = 100
-            elif "BTC" in asset or "ETH" in asset:
-                contract_size = 1
-            elif "JPY" in asset:
-                contract_size = 1000
-            else:
-                contract_size = 100000
-
-            
-            profit = price_diff * contract_size * lots
-
-
-
-            self.entry_profit.configure(state = "normal")
-            self.entry_profit.delete(0, "end")
-            self.entry_profit.insert(0, str(round(profit, 2)))
-
-            
-        except ValueError:
-            pass
 
 
 
@@ -408,9 +350,16 @@ class AddTradeWindow(ctk.CTkToplevel):
             val_exit_price = exit_val
             val_is_closed = 1
             profit_str = self.entry_profit.get().strip()
-            val_profit_val = float(profit_str) if profit_str else 0.0
+            if not profit_str:
+                messagebox.showerror(self.app.get_text("messagebox", "messagebox_error_title"), self.app.get_text("add_window", "profit_required"), parent=self)
+                return
+            try:
+                val_profit_val = float(profit_str.replace(",", ".")) if profit_str else 0.0
+            except ValueError:
+                messagebox.showerror(self.app.get_text("messagebox", "messagebox_error_title"), self.app.get_text("messagebox", "messagebox_error"), parent=self)
+                return
             val_profit = val_profit_val
-            
+
             val_rr = "-"
             if val_sl:
                 try:
@@ -439,7 +388,7 @@ class AddTradeWindow(ctk.CTkToplevel):
         else:
             val_outcome = self.app.get_text("table", "lbl_wait_trade")
 
-        
+
 
 
 
@@ -450,14 +399,14 @@ class AddTradeWindow(ctk.CTkToplevel):
 
         app_dir = get_app_data_dir()
         save_folder = os.path.join(app_dir, "trade_images")
-        
+
         if not os.path.exists(save_folder):
             os.makedirs(save_folder)
 
         for index, old_path in enumerate(self.selected_images):
             extension = os.path.splitext(old_path)[1]
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            new_name = f"img_{timestamp}_{index}{extension}"
+            new_name = f"img_{uuid.uuid4().hex}{extension}"
 
             new_path = os.path.join(save_folder, new_name)
 
@@ -466,8 +415,8 @@ class AddTradeWindow(ctk.CTkToplevel):
 
 
         val_image_paths = ",".join(saved_paths)
-        self.app.save_trade(val_date, val_direction, val_assets, val_session, val_lot_size, val_entry_price, val_exit_price, val_sl, val_rr, val_is_closed, val_outcome, val_profit, val_broker, val_image_paths)
-        self.destroy() 
+        if self.app.save_trade(val_date, val_direction, val_assets, val_session, val_lot_size, val_entry_price, val_exit_price, val_sl, val_rr, val_is_closed, val_outcome, val_profit, val_broker, val_image_paths):
+            self.destroy()
 
 
 
@@ -523,11 +472,11 @@ class TradeDetailsWindow(ctk.CTkToplevel):
 
             field.bind("<Control-BackSpace>", lambda e,f = field: self.delete_word(e,f))
 
-    
+
         self.image_frame = ctk.CTkFrame(master = self, fg_color = "transparent")
         self.image_frame.pack(pady = (10, 0), padx = 20, fill = "x")
 
-        
+
         image_paths_string = trade_date[14]
 
         if image_paths_string:
@@ -541,7 +490,7 @@ class TradeDetailsWindow(ctk.CTkToplevel):
                         command = lambda name = img_name: self.open_image(name)
                         )
                 btn_img.pack(side = "left", padx = (0, 10))
-        
+
 
         self.btn_save_change = ctk.CTkButton(master = self,
                                              text = self.app.get_text("menu", "btn_save_change"),
@@ -579,7 +528,13 @@ class TradeDetailsWindow(ctk.CTkToplevel):
         full_path = os.path.join(app_dir, "trade_images", img_name)
 
         if os.path.exists(full_path):
-            os.startfile(full_path)
+            try:
+                if sys.platform == "win32":
+                    os.startfile(full_path)
+                else:
+                    subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", full_path])
+            except OSError as exc:
+                messagebox.showerror("Error", str(exc), parent=self)
         else:
             messagebox.showerror("Error", f"Image {img_name} not found")
 
@@ -611,7 +566,7 @@ class EditTradeWindow(ctk.CTkToplevel):
                 )
         self.form_frame.pack(pady = (20, 10))
 
-        
+
         self.form_frame.grid_columnconfigure((0, 1), weight = 1)
 
 
@@ -707,7 +662,7 @@ class EditTradeWindow(ctk.CTkToplevel):
                                             fg_color = "#343638",
                                            )
         self.entry_lot_size.grid(row = 0, column = 1, pady = 10, padx = 15)
-        self.entry_lot_size.bind("<KeyRelease>", self.calculate_profit)
+
 
 
 
@@ -721,7 +676,7 @@ class EditTradeWindow(ctk.CTkToplevel):
                                             fg_color = "#343638",
                                               )
         self.entry_entry_price.grid(row = 1, column = 1, pady = 10, padx = 15)
-        self.entry_entry_price.bind("<KeyRelease>", self.calculate_profit)
+
 
 
 
@@ -737,11 +692,11 @@ class EditTradeWindow(ctk.CTkToplevel):
                                             fg_color = "#343638",
                                              )
         self.entry_exit_price.grid(row = 2, column = 1, pady = 10, padx = 15)
-        self.entry_exit_price.bind("<KeyRelease>", self.calculate_profit)
 
 
 
-        
+
+
 
 
 
@@ -758,7 +713,7 @@ class EditTradeWindow(ctk.CTkToplevel):
                 fg_color = "#343638",
                 )
         self.entry_sl.grid(row = 3, column = 1, pady = 10, padx = 15)
-        self.entry_sl.bind("<KeyRelease>", self.calculate_profit)
+
 
 
 
@@ -811,7 +766,7 @@ class EditTradeWindow(ctk.CTkToplevel):
         self.combo_active.set(data[2])
         self.combo_direction.set(data[3])
         self.combo_session.set(data[4])
-        
+
 
         self.entry_lot_size.insert(0, str(data[5]))
         self.entry_entry_price.insert(0, str(data[6]))
@@ -820,7 +775,7 @@ class EditTradeWindow(ctk.CTkToplevel):
         if data[8] is not None and data[8] != "":
             self.entry_sl.insert(0, str(data[8]))
 
-        
+
         if data[12] is not None:
             self.entry_profit.configure(state = "normal")
             self.entry_profit.delete(0, "end")
@@ -842,58 +797,6 @@ class EditTradeWindow(ctk.CTkToplevel):
 
             self.lbl_images.configure(text = f"{self.app.get_text('add_window', 'lbl_images')} {len(self.selected_images)}")
 
-
-
-
-
-
-    def calculate_profit(self, event = None):
-        exit_val = self.entry_exit_price.get().strip()
-
-        if exit_val == "":
-            self.entry_profit.configure(state = "normal")
-            self.entry_profit.delete(0, "end")
-            return
-
-        
-
-        try:
-            asset = self.combo_active.get()
-            direction = self.combo_direction.get()
-
-            
-            entry_val = self.entry_entry_price.get().strip().replace(',', '.')
-            lots_val = self.entry_lot_size.get().strip().replace(',', '.')
-
-
-            entry_price = float(entry_val)
-            exit_price = float(exit_val)
-            lots = float(lots_val)
-
-
-            if direction == "Long":
-                price_diff = exit_price - entry_price
-            elif direction == "Short":
-                price_diff = entry_price - exit_price
-            else:
-                price_diff = 0.0
-
-
-            pip_multiplier = 100 if "JPY" in asset.upper() else 10000
-            pips = price_diff * pip_multiplier
-
-            profit = pips * (10.0 * lots)
-
-            self.entry_profit.configure(state = "normal")
-            self.entry_profit.delete(0, "end")
-
-            
-            res_str = f"{round(profit, 2)}" if profit > 0 else str(round(profit, 2))
-
-
-            self.entry_profit.insert(0, str(round(profit, 2)))
-        except ValueError:
-            pass
 
 
 
@@ -923,9 +826,16 @@ class EditTradeWindow(ctk.CTkToplevel):
             val_exit_price = exit_val
             val_is_closed = 1
             profit_str = self.entry_profit.get().strip()
-            val_profit_val = float(profit_str) if profit_str else 0.0
+            if not profit_str:
+                messagebox.showerror(self.app.get_text("messagebox", "messagebox_error_title"), self.app.get_text("add_window", "profit_required"), parent=self)
+                return
+            try:
+                val_profit_val = float(profit_str.replace(",", ".")) if profit_str else 0.0
+            except ValueError:
+                messagebox.showerror(self.app.get_text("messagebox", "messagebox_error_title"), self.app.get_text("messagebox", "messagebox_error"), parent=self)
+                return
             val_profit = val_profit_val
-        
+
             val_rr = "-"
             if val_sl:
                 try:
@@ -956,7 +866,7 @@ class EditTradeWindow(ctk.CTkToplevel):
         else:
             val_outcome = self.app.get_text("table", "lbl_wait_trade")
 
-        
+
 
 
 
@@ -967,34 +877,35 @@ class EditTradeWindow(ctk.CTkToplevel):
 
         app_dir = get_app_data_dir()
         save_folder = os.path.join(app_dir, "trade_images")
-        
+
         if not os.path.exists(save_folder):
             os.makedirs(save_folder)
 
         for index, old_path in enumerate(self.selected_images):
             extension = os.path.splitext(old_path)[1]
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            new_name = f"img_{timestamp}_{index}{extension}"
+            new_name = f"img_{uuid.uuid4().hex}{extension}"
 
             new_path = os.path.join(save_folder, new_name)
 
             shutil.copy(old_path, new_path)
             saved_paths.append(new_name)
 
-        val_image_paths = ",".join(saved_paths)
-        self.app.save_edit_trade(self.trade_id, val_date, val_direction, val_assets, val_session, val_lot_size, val_entry_price, val_exit_price, val_sl, val_rr, val_is_closed, val_outcome, val_profit, val_broker, val_image_paths)
-        self.destroy() 
+        existing = self.app.db.get_trade_by_id(self.trade_id)[14] or ""
+        val_image_paths = ",".join(filter(None, [existing, *saved_paths]))
+        if self.app.save_edit_trade(self.trade_id, val_date, val_direction, val_assets, val_session, val_lot_size, val_entry_price, val_exit_price, val_sl, val_rr, val_is_closed, val_outcome, val_profit, val_broker, val_image_paths):
+            self.destroy()
 
 class ManageAssetsWindow(ctk.CTkToplevel):
     def __init__(self, app):
         super().__init__(app)
         self.app = app
 
-        
+
         self.title(self.app.get_text("menu", "manage_assets"))
         self.geometry("350x450")
 
-        
+
         self.top_frame = ctk.CTkFrame(
                 master = self,
                 fg_color = "transparent",
@@ -1057,7 +968,7 @@ class ManageAssetsWindow(ctk.CTkToplevel):
 
         self.after(200, lambda: self.app.apply_icon_to_window(self))
 
-    
+
 
     def load_assets(self):
         for widget in self.list_frame.winfo_children():
@@ -1078,14 +989,14 @@ class ManageAssetsWindow(ctk.CTkToplevel):
             row.pack(fill = "x", pady = 2, padx = 2)
 
             lbl = ctk.CTkLabel(
-                    master = row, 
+                    master = row,
                     text = asset_name,
                     font = ("Arial", 16, "bold"),
                     anchor = "w"
                     )
             lbl.pack(side = "left", pady = 5, padx = 10)
 
-            
+
             row.bind("<Button-1>", lambda event, r = row, a_id = asset_id: self.select_asset(r, a_id))
             lbl.bind("<Button-1>", lambda event, r = row, a_id = asset_id: self.select_asset(r, a_id))
 
@@ -1106,7 +1017,7 @@ class ManageAssetsWindow(ctk.CTkToplevel):
 
 
 
-    
+
 
 
     def add_new_asset(self):
@@ -1143,7 +1054,7 @@ class ManageAssetsWindow(ctk.CTkToplevel):
         dialog.after(200, lambda: self.app.apply_icon_to_window(dialog))
         new_name = dialog.get_input()
 
-        
+
 
         if new_name:
             new_name = new_name.strip().upper()

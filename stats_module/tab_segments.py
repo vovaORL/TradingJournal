@@ -97,7 +97,7 @@ class SegmentationTab(ctk.CTkFrame):
         elif period_val == self.app.get_text('settings', 'period_1y'):
             limite_date_start = now - timedelta(days=365)
         elif period_val == self.app.get_text('settings', 'period_custom'):
-            if hasattr(self.app, "custom_period_date") and self.app.custom_period_date:
+            if hasattr(self.app, "custom_start_date") and self.app.custom_start_date:
                 limite_date_start = self.app.custom_start_date
                 limite_date_end = self.app.custom_end_date
 

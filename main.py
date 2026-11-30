@@ -10,11 +10,15 @@ from stats_module.ui_statistics import StatisticsWindow
 import tkinter as tk
 from app_paths import get_resource_path
 import os
+import math
+from datetime import datetime
 
 
 class TradingApp(ctk.CTk):
 
     def __init__(self):
+        # The interface uses dark backgrounds throughout, including charts and forms.
+        ctk.set_appearance_mode("dark")
         super().__init__()
 
 
@@ -25,7 +29,7 @@ class TradingApp(ctk.CTk):
         self.current_lang = self.lang_manager.current_lang
 
 
-        
+
         self.sort_var = ctk.StringVar(value = self.get_text("table", "sort_date_new"))
         self.period_var = ctk.StringVar(value = self.get_text("table", "period_all"))
 
@@ -37,7 +41,7 @@ class TradingApp(ctk.CTk):
         self.geometry("1000x600")
         self.title("Trading Journal")
         self.minsize(400,300)
-        
+
 
 
         icon_ico_path = get_resource_path("icon.ico")
@@ -65,7 +69,7 @@ class TradingApp(ctk.CTk):
         self.protocol("WM_DELETE_WINDOW", self.close_entrire_app)
 
         self.trades_frame.load_trades()
-    
+
 
 
 
@@ -97,11 +101,11 @@ class TradingApp(ctk.CTk):
     def open_statistics_window(self):
             if hasattr(self, "stat_window") and self.stat_window.winfo_exists():
                 self.stat_window.state("normal")
-                
+
                 self.stat_window.attributes("-topmost", True)
-                
+
                 self.stat_window.after(100, lambda: self.stat_window.attributes("-topmost", False))
-                
+
                 self.stat_window.lift()
                 self.stat_window.focus_force()
             else:
@@ -127,18 +131,18 @@ class TradingApp(ctk.CTk):
 
         self.footer_frame = FooterFrame(self)
         self.footer_frame.pack(side = "bottom", fill = "x", padx = 5, pady = (5, 10))
-        
+
         self.trades_frame = TradeFrame(self)
         self.trades_frame.pack(side = "top", fill = "both", expand = True, padx = 5, pady = 5)
 
-    
+
     def open_add_trade_window(self):
         if hasattr(self, "add_window") and self.add_window.winfo_exists():
             self.add_window.focus()
         else:
             self.add_window = AddTradeWindow(self)
 
-    
+
 
     def open_edit_trade_window(self, trade_id):
         if hasattr(self, "edit_window") and self.edit_window.winfo_exists():
@@ -148,30 +152,16 @@ class TradingApp(ctk.CTk):
 
 
     def save_edit_trade(self, trade_id, val_date, val_direction, val_assets, val_session, val_lot_size, val_entry_price, val_exit_price, val_sl, val_rr, val_is_closed, val_outcome, val_profit, val_broker, val_image_paths):
-        if val_is_closed == 1 and not val_outcome:
-            messagebox.showerror(self.get_text("messagebox", "messagebox_error_title"), self.get_text("messagebox", "messagebox_error"))
-            return
+        if not self.validate_trade(val_date, val_direction, val_assets, val_lot_size, val_entry_price, val_exit_price, val_sl, val_profit):
+            return False
+        val_lot_size, val_entry_price = float(val_lot_size), float(val_entry_price)
+        val_exit_price = float(val_exit_price or 0)
 
-        try:
-            val_lot_size = float(val_lot_size)
-            val_entry_price = float(val_entry_price)
-            if val_exit_price != 0.0 and val_exit_price != "":
-                val_exit_price = float(val_exit_price)
-        except ValueError:
-            messagebox.showerror(self.get_text("messagebox", "messagebox_error_title"), self.get_text("messagebox", "messagebox_error"))
-            return
-
-        self.db.edit_trade(trade_id, val_date, val_assets, val_direction, val_session, val_lot_size, val_entry_price, val_exit_price, val_sl, val_rr, val_is_closed, val_outcome, val_profit, val_broker)
+        self.db.edit_trade(trade_id, val_date, val_assets, val_direction, val_session, val_lot_size, val_entry_price, val_exit_price, val_sl, val_rr, val_is_closed, val_outcome, val_profit, val_broker, val_image_paths)
 
         self.trades_frame.refresh_text()
         self.update_statistics()
-        if hasattr(self, "edit_window") and self.edit_window.winfo_exists():
-            self.edit_window.destroy()
-
-
-    
-
-
+        return True
 
     def open_settings_window(self):
         if hasattr(self, "settings_win") and self.settings_win.winfo_exists():
@@ -185,79 +175,67 @@ class TradingApp(ctk.CTk):
         else:
             self.manage_assets_win = ManageAssetsWindow(self)
 
-       
 
-        
-    def save_trade(self, val_date, val_direction, val_assets, val_session, val_lot_size, val_entry_price, val_exit_price, val_sl, val_rr, val_is_closed, val_outcome, val_profit, val_broker, val_image_paths):
-       
-        if not val_date.strip() or not val_direction.strip() or not val_assets.strip() or not val_lot_size.strip() or not val_entry_price.strip():
-            messagebox.showerror(self.get_text("messagebox", "messagebox_error_title"), self.get_text("messagebox", "messagebox_error"))
-            return
+
+
+    def validate_trade(self, date, direction, asset, lots, entry, exit_price, sl, profit):
         try:
-            val_lot_size = float(val_lot_size)
-            val_entry_price = float(val_entry_price)
-            if val_lot_size <= 0 or val_entry_price <= 0:
-                messagebox.showerror(self.get_text("messagebox", "messagebox_error_title"), self.get_text("messagebox", "messagebox_error"))
-                return
-        except ValueError:
-            messagebox.showerror(self.get_text("messagebox", "messagebox_error_title"), self.get_text("messagebox", "messagebox_error"))
-            return
-
-        if val_exit_price != 0.0 and val_exit_price != "":
+            if not date.strip() or not asset.strip() or direction not in ("Long", "Short"):
+                raise ValueError
             try:
-                val_exit_price = float(val_exit_price)
+                datetime.strptime(date.strip(), "%d.%m.%Y")
             except ValueError:
-                messagebox.showerror(self.get_text("messagebox", "messagebox_error_title"), self.get_text("messagebox", "messagebox_error"))
-                return
-        else:
-            val_exit_price = 0.0
-
-
-        if val_is_closed == 1 and not val_outcome:
+                datetime.strptime(date.strip(), "%d.%m.%y")
+            values = [float(lots), float(entry), float(exit_price or 0), float(profit or 0)]
+            if sl:
+                values.append(float(sl))
+            if not all(math.isfinite(value) for value in values) or values[0] <= 0 or values[1] <= 0 or values[2] < 0:
+                raise ValueError
+        except (ValueError, TypeError):
             messagebox.showerror(self.get_text("messagebox", "messagebox_error_title"), self.get_text("messagebox", "messagebox_error"))
-            return
+            return False
+        return True
 
+    def save_trade(self, val_date, val_direction, val_assets, val_session, val_lot_size, val_entry_price, val_exit_price, val_sl, val_rr, val_is_closed, val_outcome, val_profit, val_broker, val_image_paths):
 
-        if val_is_closed == 1 and val_profit:
-            try:
-                profit_amount = float(val_profit)
-                current_balance = self.db.get_balance()
-                self.db.update_balance(current_balance + profit_amount)
-            except ValueError:
-                pass
+        if not self.validate_trade(val_date, val_direction, val_assets, val_lot_size, val_entry_price, val_exit_price, val_sl, val_profit):
+            return False
+        val_lot_size, val_entry_price = float(val_lot_size), float(val_entry_price)
+        val_exit_price = float(val_exit_price or 0)
 
         new_id = self.db.add_trade(val_date, val_assets, val_direction, val_session, val_lot_size, val_entry_price, val_exit_price, val_sl, val_rr, val_is_closed, val_outcome, val_profit, val_broker, val_image_paths)
-        self.trades_frame.add_row(new_id, val_date, val_assets, val_direction, val_lot_size, val_entry_price, val_exit_price, val_sl, val_rr, val_is_closed, val_outcome, val_profit, val_broker)
+        self.trades_frame.apply_filters()
 
 
 
 
         self.update_statistics()
-
-
-
-
-
+        return True
 
     def update_statistics(self):
 
         total_trades = self.db.get_total_trades_count()
         wins = self.db.get_win_trades_count()
 
-        loses = self.db.get_lose_trades_count() 
+        loses = self.db.get_lose_trades_count()
 
         if total_trades == 0:
             winrate = 0
         else:
-            winrate = (wins/ total_trades) * 100
-    
+            winrate = (wins / (wins + loses)) * 100 if wins + loses else 0
+
         total_lots = self.db.get_total_lots()
-        
+
 
         self.footer_frame.update_display(total_trades, winrate, wins, loses, total_lots)
 
         if hasattr(self, "stat_window") and self.stat_window.winfo_exists():
             self.stat_window.general_tab.calculate_statistics()
+            self.stat_window.segments_tab.calculate_segments()
+            self.stat_window.charts_tab.refresh_chart()
+
+        if hasattr(self, "settings_win") and self.settings_win.winfo_exists():
+            self.settings_win.update_balance_display()
 
 
     def refresh_ui(self):
@@ -281,6 +259,8 @@ class TradingApp(ctk.CTk):
         if hasattr(self, "settings_win") and self.settings_win.winfo_exists():
             self.settings_win.refresh_text()
 
+        if hasattr(self, "stat_window") and self.stat_window.winfo_exists():
+            self.stat_window.refresh_text()
         self.update_statistics()
 
 
@@ -288,5 +268,6 @@ class TradingApp(ctk.CTk):
     def get_text(self, category, key):
         return self.lang_manager.get_text(category, key)
 
-my_app = TradingApp()
-my_app.mainloop() 
+if __name__ == "__main__":
+    my_app = TradingApp()
+    my_app.mainloop()

@@ -275,6 +275,11 @@ class HeaderFrame(ctk.CTkFrame):
         self.btn_settings.configure(text = self.app.get_text("settings", "btn_settings"))
         
 
+        old_periods = self.combo_period.cget("values")
+        old_sorts = self.combo_sort.cget("values")
+        period_index = old_periods.index(self.app.period_var.get()) if self.app.period_var.get() in old_periods else 0
+        sort_index = old_sorts.index(self.app.sort_var.get()) if self.app.sort_var.get() in old_sorts else 0
+
         self.combo_period.configure(values = [
                 self.app.get_text("table", "period_all"),
                 self.app.get_text("settings", "period_1m"),
@@ -293,8 +298,8 @@ class HeaderFrame(ctk.CTkFrame):
                     ]
                 )
 
-        self.app.sort_var.set(self.app.get_text("table", "sort_date_new"))
-        self.app.period_var.set(self.app.get_text("table", "period_all"))
+        self.app.sort_var.set(self.combo_sort.cget("values")[sort_index])
+        self.app.period_var.set(self.combo_period.cget("values")[period_index])
 
 
 

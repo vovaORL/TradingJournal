@@ -116,7 +116,7 @@ class GeneralStatLab(ctk.CTkFrame):
         if gross_loss > 0:
             pf = gross_profit / gross_loss
         else:
-            pf = gross_profit if gross_profit > 0 else 0.0
+            pf = float("inf") if gross_profit > 0 else 0.0
 
 
         avg_win = gross_profit / win_count if win_count > 0 else 0.0
@@ -131,7 +131,7 @@ class GeneralStatLab(ctk.CTkFrame):
         if avg_loss > 0:
             rr = avg_win / avg_loss
         else:
-            rr = avg_win if avg_win > 0 else 0.0
+            rr = float("inf") if avg_win > 0 else 0.0
         
 
         if total_trades > 0:

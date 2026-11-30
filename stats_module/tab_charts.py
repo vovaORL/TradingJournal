@@ -39,7 +39,7 @@ class ChartsTab(ctk.CTkFrame):
         self.btn_equity = ctk.CTkButton(
                 self.menu_frame,
                 text = self.app.get_text("statistic", "equity_chart"),
-                command = self.draw_equity_curve,
+                command = lambda: self.show_chart("draw_equity_curve"),
                 )
         self.btn_equity.pack(pady = 5, padx = 15, fill = "x")
 
@@ -49,7 +49,7 @@ class ChartsTab(ctk.CTkFrame):
         self.btn_pl_days = ctk.CTkButton(
                 self.menu_frame,
                 text = self.app.get_text("statistic", "pl_chart"),
-                command = self.draw_pl_days
+                command = lambda: self.show_chart("draw_pl_days")
                 )
         self.btn_pl_days.pack(pady = 5, padx = 15, fill = "x")
 
@@ -59,7 +59,7 @@ class ChartsTab(ctk.CTkFrame):
         self.btn_drawdown = ctk.CTkButton(
                 self.menu_frame,
                 text = self.app.get_text("statistic", "drawdown_chart"),
-                command = self.draw_drawdown_chart
+                command = lambda: self.show_chart("draw_drawdown_chart")
                 )
         self.btn_drawdown.pack(pady = 5, padx = 15, fill = "x")
 
@@ -67,21 +67,21 @@ class ChartsTab(ctk.CTkFrame):
         self.btn_rr_scatter = ctk.CTkButton(
                 self.menu_frame,
                 text = self.app.get_text("statistic", "rr_chart"),
-                command = self.draw_rr_scatter
+                command = lambda: self.show_chart("draw_rr_scatter")
                 )
         self.btn_rr_scatter.pack(pady = 5, padx = 15, fill = "x")
 
         self.btn_long_short = ctk.CTkButton(
                 self.menu_frame,
                 text = self.app.get_text("statistic", "long_short_chart"),
-                command = self.draw_long_short
+                command = lambda: self.show_chart("draw_long_short")
                 )
         self.btn_long_short.pack(pady = 5, padx = 15, fill = "x")
 
         self.btn_assets_profit = ctk.CTkButton(
                 self.menu_frame,
                 text = self.app.get_text("statistic", "assets_chart"),
-                command = self.draw_assets_profit
+                command = lambda: self.show_chart("draw_assets_profit")
                 )
         self.btn_assets_profit.pack(pady = 5, padx = 15, fill = "x")
 
@@ -89,21 +89,21 @@ class ChartsTab(ctk.CTkFrame):
         self.btn_day_of_week = ctk.CTkButton(
                 self.menu_frame,
                 text = self.app.get_text("statistic", "profit_on_days"),
-                command = self.draw_day_of_week
+                command = lambda: self.show_chart("draw_day_of_week")
                 )
         self.btn_day_of_week.pack(pady = 5, padx = 15, fill = "x")
 
         self.btn_session = ctk.CTkButton(
                 self.menu_frame,
                 text = self.app.get_text("statistic", "profit_on_sessions"),
-                command = self.draw_session_profit
+                command = lambda: self.show_chart("draw_session_profit")
                 )
         self.btn_session.pack(pady = 5, padx = 15, fill = "x")
 
         self.btn_lot_scatter = ctk.CTkButton(
                 self.menu_frame,
                 text = self.app.get_text("statistic", "lot_scatter"), 
-                command = self.draw_lot_scatter
+                command = lambda: self.show_chart("draw_lot_scatter")
                 )
         self.btn_lot_scatter.pack(pady = 5, padx = 15, fill = "x")
 
@@ -112,7 +112,7 @@ class ChartsTab(ctk.CTkFrame):
         self.btn_calendar = ctk.CTkButton(
                 self.menu_frame,
                 text = self.app.get_text("statistic", "calendar"),
-                command = self.draw_calendar_heatmap
+                command = lambda: self.show_chart("draw_calendar_heatmap")
                 )
         self.btn_calendar.pack(pady = 5, padx = 15, fill = "x")
 
@@ -127,9 +127,16 @@ class ChartsTab(ctk.CTkFrame):
         self.current_toolbar = None
 
 
-        self.draw_equity_curve()
+        self.show_chart("draw_equity_curve")
 
 
+
+    def show_chart(self, name):
+        self.current_chart = name
+        getattr(self, name)()
+
+    def refresh_chart(self):
+        self.show_chart(self.current_chart)
 
     def clear_chart(self):
         if self.current_canvas:
@@ -256,7 +263,7 @@ class ChartsTab(ctk.CTkFrame):
 
 
                     txt_trade = self.app.get_text("statistic", "trade")
-                    txt_balance = self.app.get_text("statistic", "balance")
+                    txt_balance = self.app.get_text("statistic", "equity")
 
                     annot.set_text(f"{txt_trade} {px}\n{txt_balance} {py:.2f}$")
                     annot.set_visible(True)

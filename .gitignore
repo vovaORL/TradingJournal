@@ -1,4 +1,14 @@
+.venv/
 __pycache__/
-trade_images/
+*.py[cod]
 *.db
-*.sqlite3
+*.db-*
+*.sqlite*
+backups/
+trade_images/
+build/
+dist/
+*.AppImage
+*.spec
+
+/language.json

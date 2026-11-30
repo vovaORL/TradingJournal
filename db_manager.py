@@ -1,14 +1,14 @@
 import sqlite3
 import os
+import math
 from app_paths import get_app_data_dir
 
 
 
 class DatabaseManager():
-    def __init__(self):
-        app_dir = get_app_data_dir()
-
-        db_path = os.path.join(app_dir, "trades.db")
+    def __init__(self, db_path=None):
+        if db_path is None:
+            db_path = os.path.join(get_app_data_dir(), "trades.db")
 
 
         self.conn = sqlite3.connect(db_path)
@@ -131,11 +131,11 @@ class DatabaseManager():
         return self.cursor.fetchone()[0]
     
     def get_win_trades_count(self):
-        self.cursor.execute("SELECT COUNT(*) FROM trades WHERE outcome = 'Win'")
+        self.cursor.execute("SELECT COUNT(*) FROM trades WHERE is_closed = 1 AND outcome = 'Win'")
         return self.cursor.fetchone()[0]
     
     def get_lose_trades_count(self):
-        self.cursor.execute("SELECT COUNT(*) FROM trades WHERE outcome = 'Loss'")
+        self.cursor.execute("SELECT COUNT(*) FROM trades WHERE is_closed = 1 AND outcome = 'Loss'")
         return self.cursor.fetchone()[0]
 
 
@@ -151,14 +151,29 @@ class DatabaseManager():
 
 
 
-    def edit_trade(self, trade_id, date, assets, direction, session, lot_size, entry_price, exit_price, sl, rr, is_closed, outcome, profit, broker):
-        self.cursor.execute('''
-                            UPDATE trades
-                            SET date = ?, assets = ?, direction = ?, session = ?, lot_size = ?, entry_price = ?, exit_price = ?, sl = ?, rr = ?, is_closed = ?, outcome = ?, profit = ?, broker = ?
-                            WHERE id = ?
-                            ''',(date, assets, direction, session, lot_size, entry_price, exit_price, sl, rr, is_closed, outcome, profit, broker, trade_id))
-        self.conn.commit()
-        
+    @staticmethod
+    def _realized(is_closed, profit):
+        if is_closed not in (0, 1):
+            raise ValueError("Invalid trade status")
+        value = float(profit or 0)
+        if not math.isfinite(value):
+            raise ValueError("Profit must be finite")
+        return value if is_closed else 0.0
+
+    def edit_trade(self, trade_id, date, assets, direction, session, lot_size, entry_price, exit_price, sl, rr, is_closed, outcome, profit, broker, image_paths):
+        realized = self._realized(is_closed, profit)
+        with self.conn:
+            self.conn.execute("BEGIN IMMEDIATE")
+            old = self.conn.execute("SELECT is_closed, profit FROM trades WHERE id = ?", (trade_id,)).fetchone()
+            if old is None:
+                raise ValueError("Trade does not exist")
+            delta = realized - self._realized(*old)
+            self.conn.execute("""UPDATE trades SET date=?, assets=?, direction=?, session=?,
+                lot_size=?, entry_price=?, exit_price=?, sl=?, rr=?, is_closed=?, outcome=?,
+                profit=?, broker=?, image_paths=? WHERE id=?""",
+                (date, assets, direction, session, lot_size, entry_price, exit_price, sl, rr,
+                 is_closed, outcome, profit, broker, image_paths, trade_id))
+            self.conn.execute("UPDATE wallet SET balance = balance + ?", (delta,))
 
 
     def get_balance(self):
@@ -169,6 +184,8 @@ class DatabaseManager():
 
 
     def update_balance(self, new_balance):
+        if not math.isfinite(float(new_balance)):
+            raise ValueError("Balance must be finite")
         self.cursor.execute("UPDATE wallet SET balance = ?", (new_balance,))
         self.conn.commit()
 
@@ -177,13 +194,17 @@ class DatabaseManager():
 
 
     def add_trade(self, date, assets, direction, session, lot_size, entry_price, exit_price, sl, rr, is_closed, outcome, profit, broker, image_paths):
-        self.cursor.execute('''
-            INSERT INTO trades (date, assets, direction, session, lot_size, entry_price, exit_price, sl, rr, is_closed, outcome, profit, broker, image_paths)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-        ''', (date, assets, direction, session, lot_size, entry_price, exit_price, sl, rr, is_closed, outcome, profit, broker, image_paths))
-        self.conn.commit()
-        return self.cursor.lastrowid
-
+        realized = self._realized(is_closed, profit)
+        with self.conn:
+            self.conn.execute("BEGIN IMMEDIATE")
+            cursor = self.conn.execute("""INSERT INTO trades
+                (date, assets, direction, session, lot_size, entry_price, exit_price, sl, rr,
+                 is_closed, outcome, profit, broker, image_paths)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (date, assets, direction, session, lot_size, entry_price, exit_price, sl, rr,
+                 is_closed, outcome, profit, broker, image_paths))
+            self.conn.execute("UPDATE wallet SET balance = balance + ?", (realized,))
+            return cursor.lastrowid
 
 
     def get_all_trades(self):
@@ -200,8 +221,13 @@ class DatabaseManager():
 
 
     def delete_trade(self, trade_id):
-        self.cursor.execute("DELETE FROM trades WHERE id=?", (trade_id,))
-        self.conn.commit()
+        with self.conn:
+            self.conn.execute("BEGIN IMMEDIATE")
+            old = self.conn.execute("SELECT is_closed, profit FROM trades WHERE id = ?", (trade_id,)).fetchone()
+            if old is None:
+                raise ValueError("Trade does not exist")
+            self.conn.execute("DELETE FROM trades WHERE id = ?", (trade_id,))
+            self.conn.execute("UPDATE wallet SET balance = balance - ?", (self._realized(*old),))
 
 
     def get_trade_by_id(self, trade_id):
@@ -226,13 +252,13 @@ class DatabaseManager():
 
 
 
-    def quick_update_result(self, trade_if, is_closed, outcome, profit):
-        self.cursor.execute("""
-                            UPDATE trades
-                            SET is_closed = ?, outcome = ?, profit = ?
-                            WHERE id = ?
-                            """, (is_closed, outcome, profit, trade_if))
-        self.conn.commit()
-
-
-
+    def quick_update_result(self, trade_id, is_closed, outcome, profit):
+        realized = self._realized(is_closed, profit)
+        with self.conn:
+            self.conn.execute("BEGIN IMMEDIATE")
+            old = self.conn.execute("SELECT is_closed, profit FROM trades WHERE id = ?", (trade_id,)).fetchone()
+            if old is None:
+                raise ValueError("Trade does not exist")
+            self.conn.execute("UPDATE trades SET is_closed=?, outcome=?, profit=? WHERE id=?",
+                              (is_closed, outcome, profit, trade_id))
+            self.conn.execute("UPDATE wallet SET balance = balance + ?", (realized - self._realized(*old),))
