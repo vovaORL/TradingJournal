@@ -430,23 +430,26 @@ class TradeDetailsWindow(ctk.CTkToplevel):
         self.geometry("600x700")
         self.title(self.app.get_text("menu", "trade_details"))
 
+        self.content = ctk.CTkScrollableFrame(self, fg_color="transparent")
+        self.content.pack(fill="both", expand=True)
+
 
         self.lbl_comment = ctk.CTkLabel(
-                master = self,
+                master = self.content,
                 text=self.app.get_text("menu", "lbl_comment"),
                 font = ("Arial", 16, "bold")
                 )
         self.lbl_comment.pack(pady = (10, 0), padx = 20, anchor = "w")
 
 
-        self.text_field = ctk.CTkTextbox(master = self,
+        self.text_field = ctk.CTkTextbox(master = self.content, height = 120,
                                         font = ("Arial", 16)
                                          )
         self.text_field.pack(pady=10, padx=20, fill="x", expand=True)
 
 
         self.lbl_error = ctk.CTkLabel(
-                master = self,
+                master = self.content,
                 text=self.app.get_text("menu", "lbl_error"),
                 font = ("Arial", 16, "bold")
                 )
@@ -454,7 +457,7 @@ class TradeDetailsWindow(ctk.CTkToplevel):
 
 
 
-        self.error_field_trade = ctk.CTkTextbox(master = self,
+        self.error_field_trade = ctk.CTkTextbox(master = self.content, height = 120,
                                                 font = ("Arial", 16)
                                                 )
         self.error_field_trade.pack(pady=10, padx=20, fill="x", expand=True)
@@ -473,7 +476,7 @@ class TradeDetailsWindow(ctk.CTkToplevel):
             field.bind("<Control-BackSpace>", lambda e,f = field: self.delete_word(e,f))
 
 
-        self.image_frame = ctk.CTkFrame(master = self, fg_color = "transparent")
+        self.image_frame = ctk.CTkFrame(master = self.content, fg_color = "transparent")
         self.image_frame.pack(pady = (10, 0), padx = 20, fill = "x")
 
 
@@ -492,7 +495,7 @@ class TradeDetailsWindow(ctk.CTkToplevel):
                 btn_img.pack(side = "left", padx = (0, 10))
 
 
-        self.btn_save_change = ctk.CTkButton(master = self,
+        self.btn_save_change = ctk.CTkButton(master = self.content,
                                              text = self.app.get_text("menu", "btn_save_change"),
                                              fg_color = "green",
                                              command = self.save_and_close
